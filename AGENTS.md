@@ -10,3 +10,34 @@ Read README.md and the relevant sections of docs/aiyagari_job_search.tex before 
 - Keep the VFI Toolkit external. Retain the license with fminsearchbnd.
 - Keep generated results out of Git. Recompile and check the PDF when changing the note.
 - When testing, start with a single solve and inspect Section 12.8 diagnostics. State which checks ran and whether MATLAB and a compatible GPU were available.
+
+## Extending the calibration
+
+Start with the two tables in [main.m](code/main.m). Keep the rows easy to read and edit. Derive vector lengths and ordering from the tables. Avoid parameter-specific switches, hard-coded indices and one-to-one pairings between parameters and moments.
+
+| Requested change | Where to edit |
+| --- | --- |
+| Estimate an existing parameter or change its initial guess or bounds | `main.m`, Sections 1–2 |
+| Target an existing model moment or change a data value or weight | `main.m`, Section 3 |
+| Compute a new untargeted moment or revise a moment definition | `solve_model.m`, Sections 5–6 |
+| Add a new model moment and target it | `solve_model.m`, then `main.m` |
+| Change the distance metric | `compute_distance.m` |
+
+Keep `update_params.m`, `objective_function.m` and `compute_distance.m` generic. Change them only when the calibration method itself requires it.
+
+### Internal parameters
+
+- Use `Calibration.Internal` as the sole list of estimated parameters. Remove the fixed assignment from Section 1 and add one row to `internal` with the exact `Params` field name, initial guess, lower bound and upper bound. Use `-Inf` or `Inf` for an unrestricted side. For example, to estimate `eta`, remove `Params.eta = 2` and uncomment its row.
+- Trace how the parameter enters the model. Recompute any dependent quantities for each candidate. For example, `lambda` and `delta` already enter `pi_semiz` inside the solver. Estimating `rho_s` or `sigma_s` also requires initializing the parameter before grid construction and rebuilding the productivity grid and transition matrix for each candidate. Keep unrelated grids fixed.
+
+### Data targets and model moments
+
+- Use `Calibration.Targets` as the sole list of targets and weights. Each row of `targets` contains the exact `ModelMoments` field name, data value and nonnegative weight. For zero targets, supply a positive `Scale` in a fourth column. Document the source, units, frequency, population and any sample restrictions. Never invent empirical values.
+- Check [solve_model.m](code/solve_model.m) first. For example, `assets` already exists, so targeting it requires only a new target row. Compute all defined moments independently of which ones are targeted.
+- For a new aggregate, add the individual outcome to `FnsToEvaluate` in Section 5. Section 6 copies each Toolkit mean into `ModelMoments` automatically. Form ratios and conditional moments there, **before** `if nargout > 1`. The objective requests only one output.
+- For example, to compute mean assets among unemployed workers, add `FnsToEvaluate.assetsU = @(h,ap,a,e,s) a*(1-e);` in Section 5 and `ModelMoments.meanAssetsU = ModelMoments.assetsU / ModelMoments.U;` in Section 6. Check that the group has positive mass. Target `meanAssetsU` only if requested.
+
+### Identification and verification
+
+- Flag redundant targets or weakly identified parameters. Preserve the requested specification and explain the concern. Without observed effort or a restriction fixing its units, only `kappa / lambda^eta` matters for a given `eta`. In the stationary two-state model, the E–U and U–E rates already imply unemployment.
+- Check the initial fit by name and inspect each weighted contribution. Verify that new targets are available from a one-output solve and agree with their full-solution values. When assessing identification, vary each new internal parameter and examine how the targeted moments respond. Check grid sensitivity before interpreting a flat response.
