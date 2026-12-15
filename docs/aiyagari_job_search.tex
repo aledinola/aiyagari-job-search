@@ -708,4 +708,151 @@ Figure~\ref{fig:calibration-workflow} shows the calibration loop. Each candidate
 \item \hypertarget{ref-lise}{}Lise, J. (2013). On-the-Job Search and Precautionary Savings. \emph{Review of Economic Studies}, 80(3), 1086--1113. \href{https://doi.org/10.1093/restud/rds042}{doi:10.1093/restud/rds042}.
 \end{itemize}
 
+\clearpage
+\appendix
+\numberwithin{equation}{section}
+\renewcommand{\thealgorithm}{C}
+\section{Algorithm C. Refining savings for each effort level}\label{app:conditional}
+
+Algorithm~\ref{alg:conditional} is a proposed way to solve the Bellman equation in Algorithm~\ref{alg:solve}.
+Search effort affects the probability of finding a job and hence the incentive to save.
+For each $h_j$, we first find the best $a'$ on the coarse grid and then refine the search around
+that choice. We compare effort levels only after refining savings for each of them.
+We repeat both searches at every value function iteration.
+
+\subsection{The savings problem conditional on effort}
+
+Let $x=(a,\varepsilon,s)$ and let $a_1<\cdots<a_{N_a}$ be the asset grid.
+Given $V^n$, compute the expected continuation value for effort $h_j$ at every coarse choice $a_i$,
+\begin{equation}
+ E_j^n(a_i,\varepsilon,s)=
+ \sum_{s'}\sum_{\varepsilon'}\Gamma_s(s,s')\,
+ \Gamma_\varepsilon(\varepsilon,\varepsilon'\mid h_j)\,V^n(a_i,\varepsilon',s').
+ \label{eq:conditional-ev}
+\end{equation}
+For given $(\varepsilon,s)$ this calculation is independent of current assets $a$.
+We can therefore reuse the same vector for all current asset holdings.
+Between $a_i$ and $a_{i+1}$, set $\omega=(a'-a_i)/(a_{i+1}-a_i)$ and evaluate
+\begin{equation}
+ Q_j^n(x,a')=u(c,h_j)+\beta\big[(1-\omega)E_j^n(a_i,\varepsilon,s)
+                  +\omega E_j^n(a_{i+1},\varepsilon,s)\big].
+ \label{eq:conditional-q}
+\end{equation}
+We compute consumption from \eqref{eq:budget-unified} at the actual $a'$ and set $Q_j^n=-\infty$ if $c\leq 0$.
+Only the continuation value is interpolated.
+
+Let $i_j^*(x)$ maximize $Q_j^n(x,a_i)$ over the coarse grid.
+The local search covers the interval
+\begin{equation}
+ I_j(x)=\big[a_{\max\{1,i_j^*(x)-1\}},\;a_{\min\{N_a,i_j^*(x)+1\}}\big].
+ \label{eq:conditional-window}
+\end{equation}
+Insert $K$ equally spaced interior points in each coarse interval within $I_j(x)$.
+At either grid boundary there is just one interval to refine.
+
+\begin{algorithm}[H]
+\caption{Value function iteration with a separate savings search for each effort}\label{alg:conditional}
+\small
+\begin{algorithmic}[1]
+\Statex \textbf{Inputs}\quad Parameters, grids, transition matrices, $V^0$, $K$, tolerance $\tau$ and iteration limit $N$.
+\For{$n=0,\ldots,N-1$}
+  \For{each effort $h_j$}
+    \State Compute $E_j^n$ from \eqref{eq:conditional-ev} for all $(a_i,\varepsilon,s)$ using the same $V^n$.
+    \For{each current state $x$ where $h_j$ is considered}
+      \For{each coarse savings choice $a'=a_i$}
+        \State Evaluate $Q_j^n(x,a_i)$ from \eqref{eq:conditional-q}.
+      \EndFor
+      \State Record the best index $i_j^*(x)$ and initialize $(M_j(x),b_j(x))$ with its value and savings.
+      \For{each new savings point $a'$ in $I_j(x)$}
+        \State Evaluate $Q_j^n(x,a')$ using the two bracketing continuation values.
+        \If{$Q_j^n(x,a')>M_j(x)$}
+          \State Set $M_j(x)\gets Q_j^n(x,a')$ and $b_j(x)\gets a'$.
+        \EndIf
+      \EndFor
+    \EndFor
+  \EndFor
+  \For{each state $x$}
+    \State Choose $j^*\in\arg\max_j M_j(x)$ over the effort levels considered at $x$.
+    \State Set $V^{n+1}(x)\gets M_{j^*}(x)$, $h^*(x)\gets h_{j^*}$ and $a'^*(x)\gets b_{j^*}(x)$.
+  \EndFor
+  \If{$\|V^{n+1}-V^n\|_\infty<\tau$}
+    \State \Return $V^{n+1}$, $h^*$ and $a'^*$.
+  \EndIf
+\EndFor
+\State Report that the iteration limit was reached without convergence.
+\end{algorithmic}
+\end{algorithm}
+
+\clearpage
+\subsection{Why refine separately for each effort?}
+
+Consider an unemployed worker at a given $(a,s)$. Suppose the best coarse savings choices
+at two effort levels are $a_{49}$ and $a_{61}$. Even if the first effort gives a slightly higher
+value on the coarse grid, the second may win after refinement. We therefore search
+$[a_{48},a_{50}]$ for the first effort and $[a_{60},a_{62}]$ for the second.
+The indices refer to neighboring grid points, so the widths in asset units can differ.
+For employed workers it suffices to consider $h=0$ by \eqref{eq:no-search}.
+
+The current implementation in \texttt{solve\_model} uses the VFI Toolkit.
+Its \href{https://github.com/vfitoolkit/VFIToolkit-matlab/blob/262d3df22d5581f1f8ecee3d7227f67203ce6344/ValueFnIter/InfHorz/EndogenousVFI/SemiExo/GridInterpLayer/ValueFnIter_InfHorz_EndogenousVFI_SemiExo_postGI_sparse_nod1_raw.m}{infinite-horizon \texttt{postGI} routine}
+first solves on the coarse grid and then fixes a window around the joint coarse optimum
+for each state. Setting \texttt{maxaprimediff} to one would narrow that common window.
+Algorithm~\ref{alg:conditional} recomputes a separate window for every effort at every iteration.
+
+\subsection{Computational cost}
+
+The grids in \texttt{main.m} have $N_a=121$, $N_h=41$ and $K=20$ (\texttt{ngridinterp}).
+For an interior optimum, the two adjacent intervals contain $2K+3=43$ points, including
+three coarse points. Keeping the best coarse value leaves only 40 new evaluations per effort.
+
+\begin{table}[H]
+\centering
+\caption{Candidate evaluations per unemployed state in one Bellman update}\label{tab:conditional-cost}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Savings search & Per effort & All 41 efforts \\
+\midrule
+Coarse grid only & $121$ & $4{,}961$ \\
+Algorithm~\ref{alg:conditional}, re-evaluating all local points & $121+43$ & $6{,}724$ \\
+Algorithm~\ref{alg:conditional}, reusing coarse values & $121+40$ & $6{,}601$ \\
+Full fine grid & $121+120\times20$ & $103{,}361$ \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize
+\emph{Note.} Counts assume interior coarse optima and include infeasible candidates.
+They exclude the common computation of expected continuation values. Actual runtime depends
+on the implementation.
+\end{minipage}
+\end{table}
+
+\subsection{Accuracy and the stationary distribution}
+
+\paragraph{When is the local search exact?}
+If $Q_j^n(x,\cdot)$ is concave on its feasible domain for each $j$, the local search attains
+the same value as the full fine grid. To see why, the best coarse point weakly dominates
+its neighbors. By concavity, moving farther in either direction cannot improve on it.
+This argument applies separately to each effort, even if the upper envelope across efforts
+is nonconcave. Conditional concavity itself needs checking.
+
+\paragraph{A check after convergence.}
+A small change in successive iterates can conceal a missed maximum. At the candidate
+solution $\widehat V$, perform one unrestricted Bellman update $T_F\widehat V$ using all
+fine choices for every effort. If $V_F^*$ is the fixed point of this full search, then
+\begin{equation}
+ \|\widehat V-V_F^*\|_\infty
+ \leq \frac{\|T_F\widehat V-\widehat V\|_\infty}{1-\beta}.
+ \label{eq:conditional-bound}
+\end{equation}
+The bound follows because the interpolation weights are nonnegative and sum to one,
+so $T_F$ is a contraction with modulus $\beta$. If the residual is too large, widen the
+windows and repeat the check, or solve on the full fine grid.
+
+\paragraph{Off-grid savings.}
+Keep current assets on the coarse grid. When $a'^*$ lies between $a_i$ and $a_{i+1}$,
+split the mass in \eqref{eq:distribution} between these nodes with weights $1-\omega$ and
+$\omega$ from \eqref{eq:conditional-q}. Apply the joint transition probabilities in
+\eqref{eq:joint-transition} evaluated at the winning effort $h^*$ to both shares.
+
 \end{document}
