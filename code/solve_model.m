@@ -84,9 +84,15 @@ if nargout > 1
     Policy.h = h_grid(squeeze(Policy.indices(1,:,:,:)));
     Policy.aprime = a_grid(squeeze(Policy.indices(2,:,:,:)));
 
-    % State dimensions are (assets, employment, productivity).
-    income = [Params.bU*ones(1,n_s); Params.w*s_grid'];
-    Policy.c = (1+Params.r)*a_grid + reshape(income,[1,2,n_s]) - Policy.aprime;
+    % Consumption for unemployed (1) and employed (2) workers.
+    Policy.c = zeros(n_a,2,n_s);
+    assetsWithInterest = (1 + Params.r) * a_grid;
+    for i_s = 1:n_s
+        s = s_grid(i_s);
+        Policy.c(:,1,i_s) = assetsWithInterest + Params.bU  - Policy.aprime(:,1,i_s);
+        Policy.c(:,2,i_s) = assetsWithInterest + Params.w*s - Policy.aprime(:,2,i_s);
+    end
+
     Diagnostics = check_solution(Params,Grids,Options,ModelMoments,V,Policy,StationaryDist);
 end
 end
