@@ -1,73 +1,93 @@
 function [ModelMoments,V,Policy,StationaryDist,Diagnostics] = solve_model(Params,Grids,Options)
-% Algorithm 2. Fixed-price solution for one parameter vector, independent of targets.
-assert(Params.beta>0 && Params.beta<1 && Params.delta>0 && Params.delta<1);
-assert(Params.kappa>0 && Params.eta>1 && Params.lambda>0 && Params.sigma>0);
-assert(Params.bU>0 && Params.w>0 && Params.r>-1);
-assert(exist('ValueFnIter_InfHorz','file')==2, ...
-    'Add the VFI Toolkit with infinite-horizon semi-exogenous states to the MATLAB path.');
-assert(exist('gpuDeviceCount','file')~=0 && gpuDeviceCount>0, ...
-    'This Toolkit configuration needs Parallel Computing Toolbox and a supported GPU.');
-h = Grids.h; a = Grids.a; s = Grids.s;
-nd = numel(h); na = numel(a); nz = numel(s);
+% Algorithm 2. Solve the household problem at given prices and parameters.
 
-% Each slice is (current employment, future employment) for one effort level.
-% Rebuild here since lambda or delta may be internally calibrated.
-p = 1-exp(-Params.lambda*h);
-pi_semiz = zeros(2,2,nd);
-pi_semiz(1,1,:) = reshape(1-p,1,1,nd);
-pi_semiz(1,2,:) = reshape(p,1,1,nd);
-pi_semiz(2,1,:) = Params.delta;
-pi_semiz(2,2,:) = 1-Params.delta;
-vf = Options.vfoptions;
-sim = Options.simoptions;
-vf.n_semiz = 2;
-vf.semiz_grid = Grids.semiz;
-vf.pi_semiz = pi_semiz;
-sim.n_semiz = vf.n_semiz;
-sim.semiz_grid = vf.semiz_grid;
-sim.pi_semiz = pi_semiz;
-sim.d_grid = h;
+%% 1. Unpack the grids
+a_grid = Grids.a_grid;
+h_grid = Grids.h_grid;
+s_grid = Grids.s_grid;
+pi_s   = Grids.pi_s;
+n_a = Grids.n_a;
+n_h = Grids.n_h;
+n_s = Grids.n_s;
 
-% Toolkit order is (h, a', a, employment, s, return parameters).
-returnNames = {'r','w','bU','sigma','kappa','eta'};
-[V,indices] = ValueFnIter_InfHorz(nd,na,nz,h,a,s,Grids.pi_s, ...
-    @ReturnFn,Params,{'beta'},returnNames,vf);
-StationaryDist = StationaryDist_InfHorz(indices,nd,na,nz,Grids.pi_s,sim,Params);
+%% 2. Employment transitions conditional on search effort
+% Rows are current states, columns are next states. Unemployed comes first.
+% Rebuild these matrices at each solve because lambda or delta may change.
+delta = Params.delta;
+pi_semiz = zeros(2,2,n_h);
+for ih = 1:n_h
+    h = h_grid(ih);
+    p = 1 - exp(-Params.lambda*h);
+    pi_semiz(:,:,ih) = [1-p,   p;
+                        delta, 1-delta];
+end
 
-% Evaluate unconditional stocks, flows and outcomes with the Toolkit.
-F.U = @(h,ap,a,e,s) 1-e;
-F.E = @(h,ap,a,e,s) e;
-F.UE = @(h,ap,a,e,s,lambda) (1-e)*(1-exp(-lambda*h));
-F.EU = @(h,ap,a,e,s,delta) e*delta;
-F.poorU = @(h,ap,a,e,s,wealthCut) (1-e)*(a<=wealthCut);
-F.poorUE = @(h,ap,a,e,s,wealthCut,lambda) (1-e)*(a<=wealthCut)*(1-exp(-lambda*h));
-F.richU = @(h,ap,a,e,s,wealthCut) (1-e)*(a>wealthCut);
-F.richUE = @(h,ap,a,e,s,wealthCut,lambda) (1-e)*(a>wealthCut)*(1-exp(-lambda*h));
-F.search = @(h,ap,a,e,s) (1-e)*h;
-F.assets = @(h,ap,a,e,s) a;
-F.consumption = @(h,ap,a,e,s,r,w,bU) (1+r)*a+(1-e)*bU+e*w*s-ap;
-agg = EvalFnOnAgentDist_AggVars_InfHorz(StationaryDist,indices,F,Params, ...
-    [],nd,na,nz,h,a,s,sim);
-names = fieldnames(F);
+%% 3. Solve the Bellman equation
+vfoptions = Options.vfoptions;
+vfoptions.n_semiz = 2;
+vfoptions.semiz_grid = Grids.semiz_grid;
+vfoptions.pi_semiz = pi_semiz;
+
+DiscountFactorParamNames = {'beta'};
+ReturnFnParamNames = {'r','w','bU','sigma','kappa','eta'};
+[V,PolicyIndexes] = ValueFnIter_InfHorz(n_h,n_a,n_s,h_grid,a_grid,s_grid,pi_s, ...
+    @ReturnFn,Params,DiscountFactorParamNames,ReturnFnParamNames,vfoptions);
+
+%% 4. Compute the stationary distribution under the optimal policies
+simoptions = Options.simoptions;
+simoptions.n_semiz = 2;
+simoptions.semiz_grid = Grids.semiz_grid;
+simoptions.pi_semiz = pi_semiz;
+simoptions.d_grid = h_grid;
+
+StationaryDist = StationaryDist_InfHorz(PolicyIndexes,n_h,n_a,n_s,pi_s,simoptions,Params);
+
+%% 5. Define the outcomes to aggregate in the VFI Toolkit
+% The first five arguments are effort, next assets, assets, employment and productivity.
+FnsToEvaluate.U  = @(h,ap,a,e,s) 1-e;
+FnsToEvaluate.E  = @(h,ap,a,e,s) e;
+FnsToEvaluate.UE = @(h,ap,a,e,s,lambda) (1-e)*(1-exp(-lambda*h));
+FnsToEvaluate.EU = @(h,ap,a,e,s,delta) e*delta;
+
+% Group membership depends on assets at the start of the month.
+FnsToEvaluate.poorU  = @(h,ap,a,e,s,wealthCut) (1-e)*(a<=wealthCut);
+FnsToEvaluate.richU  = @(h,ap,a,e,s,wealthCut) (1-e)*(a>wealthCut);
+FnsToEvaluate.poorUE = @(h,ap,a,e,s,wealthCut,lambda) (1-e)*(a<=wealthCut)*(1-exp(-lambda*h));
+FnsToEvaluate.richUE = @(h,ap,a,e,s,wealthCut,lambda) (1-e)*(a>wealthCut)*(1-exp(-lambda*h));
+
+FnsToEvaluate.assets = @(h,ap,a,e,s) a;
+FnsToEvaluate.search = @(h,ap,a,e,s) (1-e)*h;
+FnsToEvaluate.consumption = @(h,ap,a,e,s,r,w,bU) (1+r)*a + (1-e)*bU + e*w*s - ap;
+
+%% 6. Aggregate the outcomes and compute conditional rates
+AggVars = EvalFnOnAgentDist_AggVars_InfHorz(StationaryDist,PolicyIndexes, ...
+    FnsToEvaluate,Params,[],n_h,n_a,n_s,h_grid,a_grid,s_grid,simoptions);
+
+names = fieldnames(FnsToEvaluate);
 for j = 1:numel(names)
     name = names{j};
-    ModelMoments.(name) = gather(agg.(name).Mean);
+    ModelMoments.(name) = gather(AggVars.(name).Mean);
 end
-M = ModelMoments;
-ModelMoments.pUE = M.UE/M.U;
-ModelMoments.pEU = M.EU/M.E;
-ModelMoments.pUEpoor = M.poorUE/M.poorU;
-ModelMoments.pUErich = M.richUE/M.richU;
-ModelMoments.meanSearchU = M.search/M.U;
 
-% Return economic values as well as Toolkit indices. State order is (a,e,s).
-shape = [na,2,nz];
-V = reshape(gather(V),shape);
-StationaryDist = reshape(gather(StationaryDist),shape);
-Policy.indices = reshape(gather(indices),[2,shape]);
-Policy.h = reshape(h(Policy.indices(1,:)),shape);
-Policy.aprime = reshape(a(Policy.indices(2,:)),shape);
-income = [Params.bU*ones(1,nz); Params.w*s'];
-Policy.c = (1+Params.r)*a + reshape(income,[1,2,nz]) - Policy.aprime;
+% Divide each flow by its origin stock, including within each wealth group.
+ModelMoments.pUE = ModelMoments.UE / ModelMoments.U;
+ModelMoments.pEU = ModelMoments.EU / ModelMoments.E;
+ModelMoments.pUEpoor = ModelMoments.poorUE / ModelMoments.poorU;
+ModelMoments.pUErich = ModelMoments.richUE / ModelMoments.richU;
+ModelMoments.meanSearchU = ModelMoments.search / ModelMoments.U;
+
+%% 7. Return policies in levels and check the initial and final solutions
+if nargout == 1
+    return    % The objective function only needs moments.
+end
+V = gather(V);
+StationaryDist = gather(StationaryDist);
+Policy.indices = gather(PolicyIndexes);
+Policy.h = h_grid(squeeze(Policy.indices(1,:,:,:)));
+Policy.aprime = a_grid(squeeze(Policy.indices(2,:,:,:)));
+
+% State dimensions are (assets, employment, productivity).
+income = [Params.bU*ones(1,n_s); Params.w*s_grid'];
+Policy.c = (1+Params.r)*a_grid + reshape(income,[1,2,n_s]) - Policy.aprime;
 Diagnostics = check_solution(Params,Grids,Options,ModelMoments,V,Policy,StationaryDist);
 end

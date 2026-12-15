@@ -10,7 +10,7 @@ A monthly, infinite-horizon model of savings and job search without voluntary qu
 
 1. Install MATLAB with Parallel Computing Toolbox and a supported GPU. The infinite-horizon semi-exogenous solver used here requires a GPU.
 2. Install the [VFI Toolkit for MATLAB](https://github.com/vfitoolkit/VFIToolkit-matlab) separately. Use a version with the three `_InfHorz` routines called in [solve_model.m](code/solve_model.m). The interfaces were checked against [this revision](https://github.com/vfitoolkit/VFIToolkit-matlab/tree/262d3df22d5581f1f8ecee3d7227f67203ce6344).
-3. Add the Toolkit and its subfolders to your MATLAB path, or set the environment variable `VFI_TOOLKIT_PATH` to its root folder.
+3. Add the Toolkit and its subfolders to your MATLAB path. For example, use `addpath(genpath(toolkitFolder))` with the path to your installation. The grid routine uses the Toolkit’s `discretizeAR1_Rouwenhorst` and `MarkovChainMoments`.
 4. In MATLAB, from the repository root, run
 
 ```matlab
@@ -21,17 +21,30 @@ The default run solves once at the initial parameter vector. Inspect the numeric
 
 ## Calibration and identification
 
-Edit the switches and two tables at the top of [main.m](code/main.m).
+Start with [main.m](code/main.m). Section 1 fixes the external parameters, prices and search normalization. Sections 2 and 3 reproduce Tables 4 and 5 of the note. Edit the rows directly. The baseline leaves the additional rows commented out.
 
-| Exercise | calibrate | estimateEta | Parameters and targets |
-| --- | --- | --- | --- |
-| Initial solution | false | false | Evaluate the baseline guess |
-| Baseline calibration | true | false | Fit kappa to the aggregate monthly U–E rate |
-| Two-parameter exercise | true | true | Fit kappa and eta using aggregate and wealth-specific U–E rates |
+| Exercise | Changes in main.m |
+| --- | --- |
+| Solve once | Leave `calibrate = false` to solve at the initial guesses. |
+| Fit the baseline | Set `calibrate = true`. The optimizer varies `kappa` to match the monthly U–E rate. |
+| Estimate curvature too | Keep calibration on. Remove the fixed `Params.eta` line and uncomment the `eta`, `pUEpoor` and `pUErich` rows. |
+| Change the normalization | In the baseline, replace `Params.lambda = 1` with `Params.kappa = 1` and change the internal parameter name from `"kappa"` to `"lambda"`. |
 
-The parameter table specifies the field name, initial guess and bounds. The moment table specifies the model field name, data target and weight. Its rows can be reordered independently of the parameters. The objective sums weighted squared relative deviations. For zero targets add a positive entry in a Scale column. An empty targeted wealth group yields an infinite objective. Check group masses and use a consistent wealth cutoff in model and data.
+The internal parameter table determines the order of the candidate vector, initial guesses and bounds. The target table independently pairs each model moment with its data value and weight. The fit table reports the model value, relative deviation and weighted squared deviation for each target. If a target is zero, add a positive scale for its row in a fourth column named `Scale`. A targeted group with zero mass gives an infinite objective.
 
-In the baseline, lambda equals one and eta equals two. Without measured effort, only kappa divided by lambda raised to eta is identified for a given curvature. To change the normalization, fix kappa, replace its row in the parameter table with lambda and check sensitivity to the effort grid. The solver rebuilds the transition array for every candidate. In a stationary two-state model matching both transition rates already pins down unemployment.
+**Identification.** For a given curvature $\eta$, the two scale parameters enter the model through $\kappa/\lambda^\eta$ when effort is unobserved and its units are unrestricted. When changing the normalization, check the effort grid spacing and upper bound. Keep the wealth cutoff consistent across the model and data. Once both transition rates are matched in steady state, unemployment is an implied moment.
+
+**What stays fixed.** The script builds the asset, effort and productivity grids once. Keep the two parameters of the productivity process external when using this setup. The solver rebuilds the employment transition matrix at each effort point on every call, so changes in `lambda` or `delta` take effect immediately.
+
+## Following the algorithms
+
+[Algorithm 1](code/main.m) solves the model first at the initial guesses. During calibration, [Algorithm 5](code/objective_function.m) calls three functions in order.
+
+1. [update_params](code/update_params.m) copies the baseline and assigns the candidate values by name (Algorithm 3).
+2. [solve_model](code/solve_model.m) returns the model moments at that candidate (Algorithm 2).
+3. [compute_distance](code/compute_distance.m) compares these moments with the targeted data and returns the scalar objective (Algorithm 4).
+
+After optimization, the main script solves again at the returned parameters to recover the policies, distribution and diagnostics.
 
 ## Project layout
 

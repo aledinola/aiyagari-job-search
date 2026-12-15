@@ -1,13 +1,17 @@
 function utility = ReturnFn(h,aprime,a,employed,s,r,w,bU,sigma,kappa,eta)
-% Scalar return for the Toolkit. Strict search costs imply h=0 in employment.
-c = (1+r)*a + (1-employed)*bU + employed*w*s - aprime;
+% Period return for both employment states. No voluntary quits.
+income = (1-employed)*bU + employed*w*s;
+c = (1+r)*a + income - aprime;
+
 utility = -Inf;
 if c > 0
     if sigma == 1
-        v = log(c);
+        consumptionUtility = log(c);
     else
-        v = (c^(1-sigma)-1)/(1-sigma);
+        consumptionUtility = (c^(1-sigma) - 1)/(1-sigma);
     end
-    utility = v - kappa*h^eta/eta;
+    % When employed, effort is costly but cannot affect job retention.
+    searchCost = kappa*h^eta/eta;
+    utility = consumptionUtility - searchCost;
 end
 end

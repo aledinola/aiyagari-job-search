@@ -1,114 +1,123 @@
-% Aiyagari model with endogenous search, no voluntary quits, fixed prices.
-% Open this script and run it. All numbers are illustrative monthly inputs.
+% Aiyagari with job search and no voluntary quits (Algorithm 1).
+% Monthly model at fixed prices. All numerical inputs are illustrative.
 clearvars
 root = fileparts(fileparts(mfilename('fullpath')));
-addpath(fullfile(root,'code'), fullfile(root,'external'));
-toolkit = getenv('VFI_TOOLKIT_PATH');
-if ~isempty(toolkit)
-    addpath(genpath(toolkit));
-end
+addpath(fullfile(root,'code'), fullfile(root,'external'))
 
-%% Exercise
-calibrate = false;         % false solves once at the initial guesses
-estimateEta = false;       % add curvature and wealth-specific targets
+calibrate   = false;    % true to fit the internal parameters
 plotResults = true;
 saveResults = true;
 
-%% Economic parameters (including starting values for internal parameters)
-Params.beta = 0.96^(1/12);
-Params.sigma = 2;
-Params.r = 1.02^(1/12)-1;
-Params.w = 1;
-Params.bU = 0.50 * Params.w;
-Params.delta = 0.02;
-Params.lambda = 1;         % normalization of search units
-Params.kappa = 1;
-Params.eta = 2;
-Params.rho_s = 0.97;
-Params.sigma_s = 0.05;
-Params.wealthCut = 1;      % poor if assets <= one benchmark monthly wage
+%% 1. External parameters, prices and normalization
+Params.beta    = 0.96^(1/12);       % discount factor
+Params.sigma   = 2;                 % relative risk aversion
+Params.r       = 1.02^(1/12) - 1;   % net interest rate
+Params.w       = 1;                 % wage per efficiency unit
+Params.bU      = 0.50 * Params.w;   % unemployment benefit
+Params.delta   = 0.02;              % monthly E-U probability
+Params.rho_s   = 0.97;              % persistence of log productivity
+Params.sigma_s = 0.05;              % innovation standard deviation
+Params.lambda  = 1;                 % units of search effort
+Params.eta     = 2;                 % remove this line to estimate eta below
 
-%% Calibration tables (Sections 11-12)
-% Columns: parameter field name, initial guess, lower and upper bounds.
-% Use -Inf or Inf for an unrestricted side. Row order defines theta.
-internal = table("kappa", Params.kappa, 1e-6, Inf, ...
+%% 2. Internal parameters (Table 4). Row i corresponds to theta(i).
+% Use -Inf or Inf for an unrestricted bound.
+internal = {
+    % Name       Initial     Lower     Upper
+    "kappa"        1.00       1e-6       Inf
+    % "eta"        2.00       1.01      5.00
+};
+Calibration.Internal = cell2table(internal, ...
     'VariableNames', {'Name','Initial','Lower','Upper'});
-% Columns: field in ModelMoments, empirical target, weight.
-targets = table("pUE", 0.30, 1, 'VariableNames', {'Name','Target','Weight'});
-if estimateEta
-    internal(end+1,:) = {"eta", Params.eta, 1.01, 5};
-    targets(end+1,:) = {"pUEpoor", 0.40, 0.5};
-    targets(end+1,:) = {"pUErich", 0.20, 0.5};
-end
-Calibration.Internal = internal;
-Calibration.Targets = targets;
-Calibration.Optimizer = optimset(optimset('fminsearch'),'Display','iter', ...
-    'MaxIter',150,'MaxFunEvals',300,'TolX',1e-4,'TolFun',1e-8);
-InternalParamNames = internal.Name;
-theta0 = internal.Initial;
-lb = internal.Lower;
-ub = internal.Upper;
-assert(all(lb <= theta0 & theta0 <= ub) && all(isfinite(theta0)), ...
-    'Check the initial guesses and bounds.');
-assert(~any(ismember(InternalParamNames,["rho_s","sigma_s"])), ...
-    'Rebuild the productivity grid within solve_model before estimating its process.');
 
-%% Fixed grids and numerical settings
-GridSpec = struct('na',121,'amax',60,'nh',41,'hmax',2,'ns',5);
-Grids = create_grids(Params,GridSpec);
-Options.vfoptions = struct('parallel',2,'tolerance',1e-8,'maxiter',10000);
-Options.simoptions = struct('parallel',2,'tolerance',1e-11,'maxit',100000);
-Options.checkTolerance = 1e-6;
-Options.boundaryTolerance = 1e-3;
+InternalParamNames = Calibration.Internal.Name;
+theta0 = Calibration.Internal.Initial;
+lb     = Calibration.Internal.Lower;
+ub     = Calibration.Internal.Upper;
 
-%% Initial solution
-Params = update_params(Params,theta0,InternalParamNames);
-[ModelMoments,V,Policy,StationaryDist,Diagnostics] = solve_model(Params,Grids,Options);
-[Q,Fit] = compute_distance(ModelMoments,targets);
-disp('Initial fit'); disp(Fit)
-disp(Diagnostics)
-Optimization = struct('ran',calibrate);
+%% 3. Targeted moments (Table 5). Each name is a field of ModelMoments.
+Params.wealthCut = 1;    % wealth-poor if current assets do not exceed this value
+targets = {
+    % Name           Target    Weight
+    "pUE"             0.30      1.00
+    % "pUEpoor"       0.40      0.50
+    % "pUErich"       0.20      0.50
+};
+Calibration.Targets = cell2table(targets, ...
+    'VariableNames', {'Name','Target','Weight'});
+
+% Check the two tables once before solving.
+assert(all(lb <= theta0 & theta0 <= ub), 'Initial guesses must lie within bounds.')
+assert(numel(unique(InternalParamNames)) == numel(theta0), 'Duplicate internal parameter.')
+weights = Calibration.Targets.Weight;
+assert(all(weights >= 0) && any(weights > 0), 'Use nonnegative weights, at least one positive.')
+
+%% 4. Grids and numerical options
+Grids.n_a = 121;   Grids.a_max = 60;
+Grids.n_h = 41;    Grids.h_max = 2;
+Grids.n_s = 5;
+Grids = create_grids(Params,Grids);    % the productivity process is fixed here
+
+Options.vfoptions.tolerance  = 1e-8;
+Options.vfoptions.maxiter    = 10000;
+Options.simoptions.tolerance = 1e-11;
+Options.simoptions.maxit     = 100000;
+Options.checkTolerance       = 1e-6;
+Options.boundaryTolerance    = 1e-3;
+Calibration.Optimizer = optimset('fminsearch');
+Calibration.Optimizer.Display = 'iter';
+Calibration.Optimizer.MaxIter = 150;
+Calibration.Optimizer.MaxFunEvals = 300;
+Calibration.Optimizer.TolX = 1e-4;
+Calibration.Optimizer.TolFun = 1e-8;
+
+%% 5. Solve once at the initial guesses
 theta = theta0;
+Params = update_params(Params,theta,InternalParamNames);
+[ModelMoments,V,Policy,StationaryDist,Diagnostics] = solve_model(Params,Grids,Options);
+[Q,Fit] = compute_distance(ModelMoments,Calibration.Targets);
 
-%% Internal calibration. Each candidate starts from the same Params.
+%% 6. Optional internal calibration
+exitflag = [];
 if calibrate
+    disp('Initial fit'); disp(Fit)
+    assert(isfinite(Q), 'Check the initial fit and the mass of each targeted group.')
     objective = @(x) objective_function(x,Params,Grids,Options,Calibration);
-    [theta,Optimization.Q,Optimization.exitflag,Optimization.output] = ...
-        fminsearchbnd(objective,theta0,lb,ub,Calibration.Optimizer);
-    if Optimization.exitflag <= 0
-        warning('Optimizer stopped without convergence. Inspect the final candidate.');
+    [theta,Qmin,exitflag] = fminsearchbnd(objective,theta0,lb,ub,Calibration.Optimizer);
+    fprintf('Optimizer exit flag = %d, objective = %.6g\n',exitflag,Qmin)
+    if exitflag <= 0
+        warning('The optimizer did not converge. The results below are provisional.')
     end
+
+    % Recover the policies and distribution at the returned parameter vector.
     Params = update_params(Params,theta,InternalParamNames);
     [ModelMoments,V,Policy,StationaryDist,Diagnostics] = solve_model(Params,Grids,Options);
-    [Q,Fit] = compute_distance(ModelMoments,targets);
-    disp('Final fit'); disp(Fit)
-    disp(Diagnostics)
-end
-ParameterReport = internal;
-ParameterReport.Value = theta;
-disp(ParameterReport)
-fprintf('Q = %.8g, unemployment = %.4f, implied = %.4f\n', ...
-    Q,ModelMoments.U,Diagnostics.impliedU);
-if max(Diagnostics.massAtAssetMax,Diagnostics.shareAtEffortMax) > Options.boundaryTolerance
-    warning('Check the grid upper bounds and refine the grids before interpreting results.');
+    [Q,Fit] = compute_distance(ModelMoments,Calibration.Targets);
 end
 
-%% Output
-out = fullfile(root,'results');
-if saveResults
-    if ~isfolder(fullfile(out,'tables')), mkdir(fullfile(out,'tables')); end
-    if ~isfolder(fullfile(out,'figures')), mkdir(fullfile(out,'figures')); end
-    writetable(Fit,fullfile(out,'tables','fit.csv'));
-    writetable(ParameterReport,fullfile(out,'tables','parameters.csv'));
-    save(fullfile(out,'solution.mat'),'Params','Grids','Options','Calibration', ...
-        'ModelMoments','V','Policy','StationaryDist','Diagnostics','Optimization','Q','Fit');
-end
+%% 7. Report parameters, fit and numerical diagnostics
+ParameterReport = Calibration.Internal;
+ParameterReport.Value = theta;
+disp(ParameterReport)
+disp(Fit)
+disp(Diagnostics)
+fprintf('Q = %.6g, unemployment = %.4f, implied = %.4f\n', ...
+    Q,ModelMoments.U,Diagnostics.impliedU)
+
+%% 8. Optional figure and files
+results = fullfile(root,'results');
 if plotResults
-    fig = figure('Color','w');
-    plot(Grids.a,squeeze(Policy.h(:,1,:)),'LineWidth',1.4);
-    xlabel('Assets'); ylabel('Search effort when unemployed');
-    legend(compose('s = %.2f',Grids.s),'Location','best'); grid on
+    figure('Color','w')
+    plot(Grids.a_grid,squeeze(Policy.h(:,1,:)),'LineWidth',1.4)
+    xlabel('Assets'); ylabel('Search effort when unemployed')
+    legend(compose('s = %.2f',Grids.s_grid),'Location','best')
     if saveResults
-        exportgraphics(fig,fullfile(out,'figures','search_effort.pdf'));
+        exportgraphics(gcf,fullfile(results,'figures','search_effort.pdf'))
     end
+end
+if saveResults
+    writetable(ParameterReport,fullfile(results,'tables','parameters.csv'))
+    writetable(Fit,fullfile(results,'tables','fit.csv'))
+    save(fullfile(results,'solution.mat'),'Params','Grids','Options','Calibration', ...
+        'ModelMoments','V','Policy','StationaryDist','Diagnostics','Q','Fit','ParameterReport','exitflag')
 end

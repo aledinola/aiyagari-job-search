@@ -1,25 +1,13 @@
-function Grids = create_grids(Params,Spec)
-% Fixed across candidate parameters. Search transitions belong in solve_model.
-assert(all([Spec.na,Spec.nh,Spec.ns]>=2) && Spec.amax>0 && Spec.hmax>0);
-Grids.a = Spec.amax * linspace(0,1,Spec.na)'.^2;
-Grids.h = linspace(0,Spec.hmax,Spec.nh)';
-Grids.semiz = [0;1];    % unemployed, employed
+function Grids = create_grids(Params,Grids)
+% Asset points are denser near the borrowing limit. Effort includes zero.
+Grids.a_grid = Grids.a_max * linspace(0,1,Grids.n_a)'.^2;
+Grids.h_grid = linspace(0,Grids.h_max,Grids.n_h)';
+Grids.semiz_grid = [0; 1];    % unemployed, employed
 
-% Symmetric Rouwenhorst approximation to log productivity (Section 8.3).
-rho = Params.rho_s;
-assert(abs(rho)<1 && Params.sigma_s>0);
-p = (1+rho)/2;
-P = [p,1-p;1-p,p];
-for n = 3:Spec.ns
-    z = zeros(n-1,1);
-    B = [P,z;zeros(1,n)];
-    P = p*B + (1-p)*(circshift(B,[0,1]) + circshift(B,[1,0])) + p*circshift(B,[1,1]);
-    P(2:end-1,:) = P(2:end-1,:)/2;
-end
-halfWidth = Params.sigma_s*sqrt((Spec.ns-1)/(1-rho^2));
-s = exp(linspace(-halfWidth,halfWidth,Spec.ns)');
-% Solve for the invariant probabilities, imposing unit mass.
-mu = [eye(Spec.ns)-P';ones(1,Spec.ns)] \ [zeros(Spec.ns,1);1];
-Grids.s = s/(mu'*s);
-Grids.pi_s = P;
+% Section 8.3. Discretize log productivity and normalize mean productivity to one.
+[log_s,pi_s] = discretizeAR1_Rouwenhorst(0,Params.rho_s,Params.sigma_s,Grids.n_s);
+s_grid = exp(gather(log_s));
+Grids.pi_s = gather(pi_s);
+mean_s = MarkovChainMoments(s_grid,Grids.pi_s);
+Grids.s_grid = s_grid / gather(mean_s);
 end
