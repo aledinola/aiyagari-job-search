@@ -29,9 +29,12 @@ vfoptions.semiz_grid = Grids.semiz_grid;
 vfoptions.pi_semiz = pi_semiz;
 
 DiscountFactorParamNames = {'beta'};
-ReturnFnParamNames = {'r','w','bU','sigma','kappa','eta'};
+% The Toolkit infers the parameter names from the arguments after s.
+ReturnFnHandle = @(h,aprime,a,employed,s,r,w,bU,sigma,kappa,eta) ...
+    ReturnFn(h,aprime,a,employed,s,r,w,bU,sigma,kappa,eta);
+
 [V,PolicyIndexes] = ValueFnIter_InfHorz(n_h,n_a,n_s,h_grid,a_grid,s_grid,pi_s, ...
-    @ReturnFn,Params,DiscountFactorParamNames,ReturnFnParamNames,vfoptions);
+    ReturnFnHandle,Params,DiscountFactorParamNames,[],vfoptions);
 
 %% 4. Compute the stationary distribution under the optimal policies
 simoptions = Options.simoptions;
