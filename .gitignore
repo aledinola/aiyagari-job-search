@@ -1,0 +1,28 @@
+# MATLAB
+*.asv
+*.m~
+*.mex*
+*.mat
+slprj/
+# LaTeX, retaining the published PDF
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+# Generated output
+/results/**/*
+!/results/figures/
+!/results/tables/
+!/results/**/.gitkeep
+# Local settings
+.DS_Store
+Thumbs.db
+.vscode/
+.env

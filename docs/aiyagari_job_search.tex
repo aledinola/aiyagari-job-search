@@ -1,0 +1,711 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in,top=0.85in,bottom=0.85in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+% Use the usual algorithm packages if installed. The fallbacks keep the
+% source self-contained on TeX installations without the science bundle.
+\IfFileExists{algorithm.sty}{\usepackage{algorithm}}{%
+  \floatstyle{ruled}
+  \newfloat{algorithm}{tbp}{loa}
+  \floatname{algorithm}{Algorithm}
+  \floatstyle{plain}
+}
+\IfFileExists{algpseudocode.sty}{\usepackage{algpseudocode}}{%
+  \newcounter{pcline}
+  \newlength{\pcindent}
+  \newenvironment{algorithmic}[1][1]{%
+    \setcounter{pcline}{0}\setlength{\pcindent}{0pt}%
+    \begin{list}{}{\setlength{\leftmargin}{2em}\setlength{\rightmargin}{0pt}%
+      \setlength{\labelwidth}{1.5em}\setlength{\labelsep}{.5em}%
+      \setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}%
+      \setlength{\partopsep}{0pt}\setlength{\topsep}{3pt}}%
+    }{\end{list}}
+  \newcommand{\State}{\stepcounter{pcline}\item[{\footnotesize\arabic{pcline}}]\hspace*{\pcindent}}
+  \newcommand{\Statex}{\item[]\hspace*{\pcindent}}
+  \newcommand{\For}[1]{\State\textbf{for} ##1 \textbf{do}\addtolength{\pcindent}{1.5em}}
+  \newcommand{\EndFor}{\addtolength{\pcindent}{-1.5em}\State\textbf{end for}}
+  \newcommand{\If}[1]{\State\textbf{if} ##1 \textbf{then}\addtolength{\pcindent}{1.5em}}
+  \newcommand{\EndIf}{\addtolength{\pcindent}{-1.5em}\State\textbf{end if}}
+  \newcommand{\Return}{\textbf{return} }
+}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={The Aiyagari Model with Endogenous Job Search},
+  pdfauthor={Alessandro Di Nola},
+  pdfsubject={Household problem, VFI Toolkit implementation, functional forms, identification, and calibration}
+}
+\setlist[itemize]{topsep=3pt,itemsep=2pt}
+\newcommand{\ind}{\mathbf{1}}
+
+\title{The Aiyagari Model with Endogenous Job Search\\[3pt]\large Without Voluntary Quits}
+\author{Alessandro Di Nola}
+\date{15 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This note presents an Aiyagari economy with endogenous job search and no voluntary quits. We formulate the household problem with a semi-exogenous employment shock, derive the law of motion for the distribution, and map the model into the VFI Toolkit. We discuss functional forms and identification, then present the calibration algorithm.
+\end{abstract}
+
+\section{Individual state variables}
+
+The individual state vector is $(a,\varepsilon,s)$, where:
+\begin{itemize}
+    \item $a\in\mathcal A$: asset holdings.
+    \item $\varepsilon\in\{0,1\}$: employment status, with 0 denoting unemployment and 1 employment.
+    \item $s\in\mathcal S$: idiosyncratic labor productivity.
+\end{itemize}
+
+Labor productivity follows an exogenous Markov process:
+\begin{equation}
+    \Gamma_s(s,s')=\Pr(s'\mid s).
+    \label{eq:productivity}
+\end{equation}
+Importantly, productivity continues to evolve stochastically even when the worker is unemployed.
+
+\section{Unemployed worker}
+
+The unemployed worker chooses savings $a'$ and search effort $h$:
+\begin{equation}
+V(a,0,s)=\max_{h,a'}\Big\{u(c,h)+\beta\sum_{s'}\Gamma_s(s,s')\big[\phi(h)V(a',1,s')+(1-\phi(h))V(a',0,s')\big]\Big\},
+\label{eq:unemployed}
+\end{equation}
+subject to
+\begin{equation}
+    c+a'=(1+r)a+b^U,\qquad a'\geq 0,\quad h\geq 0,\quad c>0.
+    \label{eq:budget-u}
+\end{equation}
+Here, $\phi(h)$ is the job-finding probability, increasing in search effort, and $b^U$ denotes unemployment benefits chosen by the government. Consumption is denoted by $c$, $u(c,h)$ is period utility, and $\beta\in(0,1)$ is the discount factor.
+
+\section{Employed worker}
+
+The employed worker chooses only savings:
+\begin{equation}
+V(a,1,s)=\max_{a'}\Big\{u(c,0)+\beta\sum_{s'}\Gamma_s(s,s')\big[\delta V(a',0,s')+(1-\delta)V(a',1,s')\big]\Big\},
+\label{eq:employed}
+\end{equation}
+subject to
+\begin{equation}
+    c+a'=(1+r)a+ws,\qquad a'\geq 0,\quad c>0.
+    \label{eq:budget-e}
+\end{equation}
+The parameters $r$ and $w$ denote the interest rate and wage per efficiency unit of labor, respectively, while $\delta$ is the exogenous job destruction probability.
+
+We do not model taxes for now.
+
+\section{Semi-exogenous transition matrix}
+
+Define
+\[
+    \Gamma_\varepsilon(\varepsilon,\varepsilon'\mid h)
+    =\Pr(\varepsilon'\mid\varepsilon,h).
+\]
+The transition matrix is
+\begin{equation}
+    \Gamma_\varepsilon(h)=
+    \begin{pmatrix}
+        1-\phi(h)&\phi(h)\\
+        \delta&1-\delta
+    \end{pmatrix},
+    \label{eq:transition-epsilon}
+\end{equation}
+where rows denote current employment status and columns denote next-period employment status, ordered as unemployment and employment.
+
+Conditional on search effort, the joint transition probability is
+\begin{equation}
+    \Pr(s',\varepsilon'\mid s,\varepsilon,h)
+    =\Gamma_s(s,s')\Gamma_\varepsilon(\varepsilon,\varepsilon'\mid h).
+    \label{eq:joint-transition}
+\end{equation}
+This embodies the conditional independence assumption used in the model.
+
+\section{Unified Bellman equation}
+
+The two household problems in \eqref{eq:unemployed} and \eqref{eq:employed} can be combined into a single Bellman equation:
+\begin{equation}
+V(a,\varepsilon,s)=\max_{h,a'}\Big\{u(c,h)+\beta\sum_{s'}\sum_{\varepsilon'}\Gamma_s(s,s')\Gamma_\varepsilon(\varepsilon,\varepsilon'\mid h)V(a',\varepsilon',s')\Big\},
+\label{eq:unified}
+\end{equation}
+subject to
+\[
+    c+a'=\begin{cases}
+        (1+r)a+b^U & \text{if }\varepsilon=0,\\
+        (1+r)a+ws & \text{if }\varepsilon=1,
+    \end{cases}
+\]
+and $a'\geq 0$, $h\geq 0$, $c>0$.
+
+Equivalently, we can write the budget constraint as
+\begin{equation}
+    c+a'=(1+r)a+(1-\varepsilon)b^U+\varepsilon ws.
+    \label{eq:budget-unified}
+\end{equation}
+The solution delivers two policy functions:
+\[
+    a'^*(a,\varepsilon,s),\qquad h^*(a,\varepsilon,s).
+\]
+
+\subsection{Why we can let employed workers choose search effort}
+
+This is an important observation, particularly for implementation in the VFI Toolkit.
+
+When $\varepsilon=1$, search effort has no effect on either the budget constraint or the continuation value, because
+\[
+    \Gamma_\varepsilon(1,0\mid h)=\delta,
+    \qquad
+    \Gamma_\varepsilon(1,1\mid h)=1-\delta.
+\]
+Therefore, provided that search effort is strictly costly in utility terms, the employed worker optimally chooses
+\begin{equation}
+    h^*(a,1,s)=0.
+    \label{eq:no-search}
+\end{equation}
+There is \emph{no need to explicitly impose this restriction in the return function}.
+
+We should nevertheless:
+\begin{itemize}
+    \item Ensure that the search effort grid includes $h=0$.
+    \item Numerically verify that $h^*(a,1,s)=0$ for every $a\in\mathcal A$ and $s\in\mathcal S$.
+\end{itemize}
+
+\section{Law of motion for the distribution}
+
+Let $\mu_t(a,\varepsilon,s)$ denote the joint distribution of households over assets, employment status and productivity at time $t$.
+
+For every next-period state $(a',\varepsilon',s')$, the law of motion is
+\begin{equation}
+\begin{aligned}
+\mu_{t+1}(a',\varepsilon',s')={}&\sum_a\sum_\varepsilon\sum_s
+\ind_{\{a'^*(a,\varepsilon,s)=a'\}}\,\mu_t(a,\varepsilon,s)\\
+&\times\Gamma_s(s,s')\\
+&\times\Gamma_\varepsilon(\varepsilon,\varepsilon'\mid h^*(a,\varepsilon,s)).
+\end{aligned}
+\label{eq:distribution}
+\end{equation}
+The indicator function selects households whose optimal savings decision coincides with the particular next-period asset level $a'$.
+
+The stationary distribution satisfies
+\begin{equation}
+    \mu_{t+1}(a,\varepsilon,s)=\mu_t(a,\varepsilon,s)=\mu(a,\varepsilon,s).
+    \label{eq:stationary}
+\end{equation}
+This distribution equation is appropriate for a discretized model in which savings choices lie on the asset grid.
+
+\section{Mapping into the VFI Toolkit}
+
+The model maps directly into the structure of the \href{https://github.com/vfitoolkit}{VFI Toolkit}, as shown in Table~\ref{tab:toolkit}.
+
+\begin{table}[htbp]
+\centering
+\caption{Mapping of economic objects into the VFI Toolkit}
+\label{tab:toolkit}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Economic variable} & \textbf{Toolkit notation} & \textbf{Type}\\
+\midrule
+$a$ & \texttt{a} & Endogenous state\\
+$\varepsilon$ & \texttt{semiz} & Semi-exogenous state\\
+$s$ & \texttt{z} & Exogenous state\\
+$h$ & \texttt{d} & Decision variable\\
+$a'$ & \texttt{aprime} & Savings decision\\
+$\Gamma_s$ & \texttt{pi\_z} & Exogenous transition matrix\\
+$\Gamma_\varepsilon$ & \texttt{pi\_semiz} & Decision-dependent transition array\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+This formulation is particularly convenient for numerical implementation. The main advantage is that we can use a single return function, a single Bellman equation and a single law of motion for the distribution, without treating employed and unemployed households separately in the code.
+
+\section{Functional forms}
+
+The literature on job search and savings provides guidance on functional forms for this model. \hyperlink{ref-lt}{Lentz and Tran\ae s (2005)} is particularly close to our framework: a risk-averse worker moves between employment and unemployment and chooses savings and search effort. The paper shows how accumulated wealth can reduce search incentives. \hyperlink{ref-lentz}{Lentz (2009)} estimates a job search model with savings using Danish microdata on wealth, wages and unemployment spells, and studies the optimal generosity of unemployment insurance. \hyperlink{ref-lise}{Lise (2013)} extends the search-and-savings framework to on-the-job search and estimates the curvature of search costs as well as risk aversion.
+
+\subsection{Preferences}
+
+Following this literature, and in particular Lise (2013), we assume additively separable preferences:
+\begin{equation}
+u(c,h)=v(c)-e(h),
+\label{eq:utility}
+\end{equation}
+where utility from consumption has the standard CRRA form:
+\begin{equation}
+v(c)=
+\begin{cases}
+\dfrac{c^{1-\sigma}-1}{1-\sigma}, & \sigma>0,\ \sigma\neq 1,\\[3pt]
+\log(c), & \sigma=1.
+\end{cases}
+\label{eq:crra}
+\end{equation}
+The parameter $\sigma$ is the coefficient of relative risk aversion.
+
+The disutility of search effort is
+\begin{equation}
+e(h)=\kappa\frac{h^\eta}{\eta},\qquad \kappa>0,\quad \eta>1.
+\label{eq:search-cost}
+\end{equation}
+Here, $\kappa$ determines the scale of search costs, while $\eta$ determines their curvature. The marginal cost of search is
+\[
+e'(h)=\kappa h^{\eta-1}.
+\]
+The quadratic specification ($\eta=2$) is a natural starting point. Lise (2013) considers both a restricted model with quadratic search costs and a more flexible specification in which the curvature of search costs is estimated (see Table~2 in that paper).
+
+\begin{table}[htbp]
+\centering
+\caption{Selected parameter estimates and normalizations from Lise (2013)}
+\label{tab:lise}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}Xccc@{}}
+\toprule
+& Restricted model & High school & College\\
+\midrule
+Risk aversion ($\gamma$ in Lise) & 2 & 1.455 & 1.249\\
+Search cost curvature $\eta$ & 2 & 1.168 & 1.268\\
+Search cost scale ($\mu$ in Lise) & 1 & 1 & 1\\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+\footnotesize\raggedright
+Note: High school and college columns refer to Lise's flexible specification II. The search cost scale is normalized, not estimated.
+\end{table}
+
+The estimates of $\eta$ in the flexible specification imply substantially less convex search costs than the quadratic benchmark. This gives more scope for search effort to respond to economic incentives.
+
+\subsection{Job-finding probability}
+
+We assume
+\begin{equation}
+\phi(h)=1-\exp(-\lambda h),\qquad \lambda>0.
+\label{eq:job-finding}
+\end{equation}
+This is the discrete-time counterpart of a Poisson offer arrival process with intensity $\lambda h$ as in Lise (2013), assuming constant effort during a unit-length period and acceptance of all offers. The combination of CRRA utility, quadratic search costs and this exponential job-finding probability has also been attributed to Lentz (2009) in subsequent work.\footnote{The exact functional forms in the published Lentz (2009) article could not be verified directly from its full text; this attribution is based on a \href{https://scholarshare.temple.edu/bitstreams/40aaa40c-ca6e-441c-8a87-53c94358bdbd/download\#page=62}{secondary description}. The preference and offer-arrival specifications of Lise (2013) are directly verified.}
+
+The exponential specification satisfies $\phi(0)=0$ and
+\begin{equation}
+\phi'(h)=\lambda e^{-\lambda h}>0,\qquad
+\phi''(h)=-\lambda^2 e^{-\lambda h}<0,\qquad
+\lim_{h\to\infty}\phi(h)=1.
+\label{eq:prob-properties}
+\end{equation}
+Thus, the job-finding probability is bounded between zero and one, and search effort exhibits diminishing returns.
+
+\subsection{Idiosyncratic labor productivity}
+
+We assume a standard log-AR(1) process,
+\begin{equation}
+\log s'=\rho_s\log s+\sigma_s\xi',\qquad \xi'\sim\mathcal N(0,1),
+\quad |\rho_s|<1.
+\label{eq:ar1}
+\end{equation}
+We can discretize it using the Rouwenhorst method and rescale the resulting productivity grid so that mean productivity in the stationary marginal distribution is one.
+
+\section{Optimal search effort}
+
+Consider the first-order condition for search effort of an unemployed worker. Define the expected surplus from employment, conditional on next-period assets, as
+\begin{equation}
+\Delta(a',s)=\sum_{s'}\Gamma_s(s,s')\big[V(a',1,s')-V(a',0,s')\big].
+\label{eq:surplus}
+\end{equation}
+For an interior solution to the continuous-choice problem, the first-order condition is
+\[
+e'(h)=\beta\phi'(h)\Delta(a',s).
+\]
+Substituting our functional forms gives
+\begin{equation}
+\kappa h^{\eta-1}=\beta\lambda e^{-\lambda h}\Delta(a',s).
+\label{eq:search-foc}
+\end{equation}
+The marginal cost of search equals the expected marginal benefit of increasing the probability of employment. More valuable employment increases search incentives, while higher search costs reduce them, holding the continuation values and savings decision fixed. More generous unemployment benefits generally reduce the surplus from employment. Wealth can also reduce search incentives through its consumption-smoothing role.
+
+Unlike in the simpler environment of Lentz and Tran\ae s (2005), we have stochastic productivity. It is therefore useful to examine numerically whether search effort is monotonically decreasing in wealth for every productivity level. In the numerical implementation, search effort is chosen on a discrete grid rather than by solving the first-order condition. In particular, the boundary choice $h=0$ must remain feasible.
+
+\section{Identification of the search parameters}\label{sec:identification}
+
+An important identification issue arises from combining \eqref{eq:search-cost} and \eqref{eq:job-finding}: can we separately identify $\kappa$ and $\lambda$ if search effort is not observed in the data?
+
+Define a new decision variable
+\[
+x=\lambda h.
+\]
+We can then rewrite the job-finding probability and the cost of search as
+\begin{equation}
+\phi=1-e^{-x},\qquad e=\frac{\kappa}{\lambda^\eta}\frac{x^\eta}{\eta}.
+\label{eq:rescaling}
+\end{equation}
+Therefore, only the composite parameter
+\begin{equation}
+\widetilde{\kappa}=\frac{\kappa}{\lambda^\eta}
+\label{eq:composite}
+\end{equation}
+matters for household behavior. For a given $\eta$, pairs $(\kappa,\lambda)$ with the same $\widetilde{\kappa}$ yield the same optimal job-finding probabilities, savings policies, values, stationary distribution and aggregate outcomes. This equivalence assumes that effort is not observed, enters the model only through these two functions, and has no independently specified upper bound or other restriction pinning down its units.
+
+We cannot separately identify the two scale parameters from observations on employment transitions, consumption and wealth alone. Lise (2013) normalizes the search cost scale to one. For our model, we instead propose normalizing $\lambda=1$ and calibrating $\kappa$. The normalized specifications are therefore
+\begin{equation}
+\phi(h)=1-e^{-h},\qquad e(h)=\kappa\frac{h^\eta}{\eta}.
+\label{eq:normalized}
+\end{equation}
+This is particularly convenient because $h$ can be interpreted as the offer arrival intensity per model period. Choose the search grid in normalized units and check its upper bound for binding choices. The discrete model is equivalent under a corresponding rescaling of the grid.
+
+\section{Preliminary calibration strategy}
+
+Table~\ref{tab:calibration} describes the monthly baseline at fixed prices. We measure all transition rates at the monthly frequency.
+
+\begin{table}[H]
+\centering
+\caption{Preliminary calibration strategy for the baseline model}
+\label{tab:calibration}
+\small
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Parameter} & \textbf{Interpretation} & \textbf{Proposed calibration}\\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Panel A. External parameters}}\\[2pt]
+$\sigma$ & Risk aversion & 2\\
+$\eta$ & Search cost curvature & 2 in the baseline\\
+$\beta$ & Discount factor & Literature value at a monthly frequency\\
+$\delta$ & Job destruction probability & Observed monthly E--U rate\\
+$b^U$ & Unemployment benefits & Replacement rate times a benchmark wage\\
+$\rho_s$ & Productivity persistence & Estimate from earnings dynamics\\
+$\sigma_s$ & Productivity innovation volatility & Estimate from earnings dynamics\\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Panel B. Internal parameters}}\\[2pt]
+$\kappa$ & Search cost scale & Match the average monthly U--E rate\\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\emph{Note.} We take external parameters from the literature or estimate them directly from the data. We choose internal parameters to minimize the weighted distance between model and data moments. The normalization $\lambda=1$ fixes the units of search effort (Section~\ref{sec:identification}).
+\end{minipage}
+\end{table}
+
+The classification can change across exercises. For example, we can move $\eta$ to Panel B and estimate it jointly with $\kappa$ using U--E rates by wealth group (Tables~\ref{tab:internal-parameters} and~\ref{tab:moment-weights}). The elasticity of job finding with respect to benefits provides another potential target. We should check identification numerically.
+
+For sensitivity analysis, keep $\eta$ external, vary it over $\{1.2,1.5,2,3\}$ and recalibrate $\kappa$ each time to hold the aggregate U--E rate fixed. In general equilibrium with production and benefit financing, we could also calibrate $\beta$ internally to match the capital-to-output ratio, converting the target to monthly units.
+
+\subsection{Why the unemployment rate is an implied moment}
+
+In our two-state model, steady-state unemployment is implied by the aggregate E--U and U--E transition rates. Let $E_t$ and $U_t$ denote the employment and unemployment stocks ($E_t+U_t=1$), and $p_{EU,t}$ and $p_{UE,t}$ the aggregate transition probabilities. The law of motion is
+\begin{equation}
+U_{t+1}=(1-p_{UE,t})U_t+p_{EU,t}E_t.
+\label{eq:unemployment-motion}
+\end{equation}
+In a stationary equilibrium, inflows into unemployment must equal outflows:
+\[
+p_{EU}E=p_{UE}U.
+\]
+Using $E=1-U$, we obtain (provided $p_{EU}+p_{UE}>0$)
+\begin{equation}
+U=\frac{p_{EU}}{p_{EU}+p_{UE}},\qquad E=\frac{p_{UE}}{p_{EU}+p_{UE}}.
+\label{eq:employment-stocks}
+\end{equation}
+For example, monthly E--U and U--E rates of 2\% and 30\% imply unemployment of 6.25\% and employment of 93.75\%.
+
+Heterogeneity in assets and productivity does not change this result. The E--U rate is $p_{EU}=\delta$ and the U--E rate is endogenous:
+\begin{equation}
+p_{UE}=\frac{\sum_{a,s}\mu(a,0,s)\phi(h^*(a,0,s))}
+{\sum_{a,s}\mu(a,0,s)}.
+\label{eq:aggregate-ue}
+\end{equation}
+This is the average job-finding probability among unemployed workers.
+
+Conditional on matching the E--U rate, calibrating $\kappa$ to the U--E rate or to unemployment is equivalent if the empirical moments satisfy steady-state flow balance. In the data, nonstationarity, measurement issues and transitions into and out of the labor force may prevent this relationship from holding exactly.
+
+We should nevertheless report the unemployment rate as an implied moment and use it as a numerical accuracy check:
+\begin{equation}
+\sum_{a,s}\mu(a,0,s)=\frac{\delta}{\delta+p_{UE}}.
+\label{eq:unemployment-check}
+\end{equation}
+The two sides should coincide up to numerical tolerance. Targeting both transition rates and the unemployment rate provides no additional identification of search cost curvature $\eta$ in a stationary two-state economy.
+
+\subsection{Preferred baseline specification}
+
+For the first implementation with the VFI Toolkit, we propose using \eqref{eq:utility}--\eqref{eq:search-cost} and \eqref{eq:normalized}, with
+\[
+\sigma=2,\qquad \eta=2,\qquad \lambda=1.
+\]
+The semi-exogenous transition matrix becomes
+\begin{equation}
+\Gamma_\varepsilon(h)=
+\begin{pmatrix}
+e^{-h} & 1-e^{-h}\\
+\delta & 1-\delta
+\end{pmatrix}.
+\label{eq:normalized-semi}
+\end{equation}
+Calibrate $\kappa$ to the average U--E rate and vary or estimate $\eta$ using additional moments. These specifications require no changes to the Bellman equations or the VFI Toolkit mapping.
+
+\clearpage
+\section{Computational implementation and calibration algorithm}
+\label{sec:implementation}
+
+\subsection{Code structure}
+
+The same model solver can evaluate a single parameter vector, calibrate the model, investigate identification and run counterfactual experiments. The main script controls the exercise. In the first implementation, we take $r$ and $w$ as given and solve for a stationary partial equilibrium.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.19}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Routine} & \textbf{Role}\\
+\midrule
+\texttt{main} & Set parameters, grids, calibration targets and numerical options.\\
+\texttt{solve\_model} & Solve the household problem, obtain the distribution and compute moments.\\
+\texttt{ReturnFn} & Compute consumption and period utility for each feasible choice.\\
+\texttt{objective\_function} & Evaluate the calibration objective at a candidate vector.\\
+\texttt{update\_params} & Assign each candidate value to the corresponding parameter.\\
+\texttt{compute\_distance} & Compare model and data moments using the specified weights.\\
+\texttt{check\_solution} & Check feasibility, convergence, accounting identities and grid bounds.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The solver takes three inputs. \texttt{Params} contains the economic parameters, \texttt{Grids} holds the fixed grids and productivity transition matrix, and \texttt{Options} specifies the numerical settings for value function iteration and the stationary distribution. A separate structure, \texttt{Calibration}, holds the two input tables below and the optimizer settings.
+
+\subsection{External and internal calibration}
+
+Given the external parameters and normalizations in Table~\ref{tab:calibration}, we choose the $N_\theta$ internal parameters $\theta$ to match $N_m$ empirical moments. The calibration problem is
+\begin{equation}
+  \min_{\underline{\theta}\leq\theta\leq\overline{\theta}} Q(\theta),
+  \qquad
+  Q(\theta)=\sum_{j=1}^{N_m}\omega_j
+  \left(\frac{m_j(\theta)-m_j^{\mathrm{data}}}{m_j^{\mathrm{data}}}\right)^2 .
+  \label{eq:calibration-objective}
+\end{equation}
+The vector of weights satisfies $\omega_j\geq 0$, with at least one positive entry. The relative deviations in \eqref{eq:calibration-objective} require nonzero targets. The number of moments can differ from the number of parameters.
+
+\begin{table}[H]
+\centering\small
+\caption{Internally calibrated parameters in the two-parameter example}
+\label{tab:internal-parameters}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\textbf{Parameter name} & \textbf{Initial guess} & \textbf{Lower bound} & \textbf{Upper bound}\\
+\midrule
+\texttt{kappa} ($\kappa$) & 1.00 & $10^{-6}$ & $+\infty$\\
+\texttt{eta} ($\eta$) & 2.00 & 1.01 & 5.00\\
+\bottomrule
+\end{tabular*}
+\end{table}
+\begin{table}[H]
+\centering\small
+\caption{Targeted monthly U--E transition rates and calibration weights}
+\label{tab:moment-weights}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+\textbf{Moment name} & \textbf{Target} & \textbf{Weight}\\
+\midrule
+\texttt{pUE} (all unemployed workers) & 0.30 & 1.00\\
+\texttt{pUEpoor} (wealth-poor unemployed workers) & 0.40 & 0.50\\
+\texttt{pUErich} (wealth-rich unemployed workers) & 0.20 & 0.50\\
+\bottomrule
+\end{tabular*}
+\end{table}
+\noindent\small\emph{Note.} All entries in Tables~\ref{tab:internal-parameters} and~\ref{tab:moment-weights} are illustrative. Both exercises normalize $\lambda=1$. The baseline fixes $\eta=2$ and uses only the first row of each table. The extension estimates both $\kappa$ and $\eta$ and requires consistent wealth group definitions in the model and data.\par\normalsize
+
+\clearpage
+\subsection{Main script}
+
+The first column of each table contains a unique field name in \texttt{Params} or \texttt{ModelMoments}. Use only the names in typewriter font. The text in parentheses explains their meaning. The two tables can have different numbers of rows.
+
+\begin{algorithm}[H]
+\caption{Main script}\label{alg:main}
+\small
+\begin{algorithmic}[1]
+\State Select whether to calibrate, run identification exercises, plot and save results.
+\State Set external parameters, fixed prices and normalizations.
+\State Create two tables in \texttt{Calibration} as in Tables~\ref{tab:internal-parameters} and~\ref{tab:moment-weights}.
+\For{each internal parameter}
+  \State Append its name, initial guess, lower bound and upper bound to the parameter table.
+\EndFor
+\State Read the four columns in row order to obtain \texttt{InternalParamNames}, $\theta_0$, $\underline{\theta}$ and $\overline{\theta}$.
+\For{each targeted moment}
+  \State Append a row to the moment table with its name, empirical target and weight.
+\EndFor
+\State Read the targets and weights in the same row order as the moment names.
+\State Construct the grids for $a$, $h$, $\varepsilon$ and $s$, and the transition matrix $\Gamma_s$.
+\State Set numerical tolerances, iteration limits and optimizer options.
+\State Check names, bounds, initial values, targets and weights.
+\State Initialize \texttt{Params} with $\theta_0$ and \texttt{InternalParamNames} using Algorithm~\ref{alg:update}.
+\State Solve the model using Algorithm~\ref{alg:solve} and check the initial solution.
+\If{internal calibration is requested}
+  \State Minimize \eqref{eq:calibration-objective} within the bounds using Algorithm~\ref{alg:objective} for each evaluation.
+  \State Inspect the exit flag and record the final objective value.
+  \State Insert the returned vector $\widehat{\theta}$ into \texttt{Params} using Algorithm~\ref{alg:update}.
+  \State Solve the model again at $\widehat{\theta}$ and check the solution.
+\EndIf
+\State Report parameters, model fit, individual contributions and numerical diagnostics.
+\State Run the selected identification exercises, produce figures and save results as requested.
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Model solver}
+
+At each evaluation, \texttt{solve\_model} constructs the $2\times 2\times N_h$ array \texttt{pi\_semiz}. Its $i$th slice is $\Gamma_\varepsilon(h_i)$ from \eqref{eq:transition-epsilon}. The first two dimensions index current and future employment, each ordered as $(0,1)$. Both Toolkit routines use the same array, including when $\lambda$ or $\delta$ changes.
+
+\begin{algorithm}[H]
+\caption{Solve the model at a given parameter vector}\label{alg:solve}
+\small
+\begin{algorithmic}[1]
+\Statex \textbf{Inputs}\quad \texttt{Params}, \texttt{Grids}, \texttt{Options}.
+\For{each effort grid point $h_i$, $i=1,\ldots,N_h$}
+  \State Compute $p_i\gets 1-\exp(-\lambda h_i)$.
+  \State Set row 1 of slice $i$ to $(1-p_i,p_i)$ and row 2 to $(\delta,1-\delta)$.
+\EndFor
+\State Supply the transition array, grids and discount factor to the VFI Toolkit.
+\State Use \texttt{ReturnFn} to evaluate \eqref{eq:utility} subject to \eqref{eq:budget-unified}, assigning $-\infty$ if $c\leq 0$.
+\State Solve \eqref{eq:unified} by value function iteration to obtain $V$ and the policy indices.
+\State Iterate \eqref{eq:distribution} under the optimal policies to obtain the stationary distribution $\mu$.
+\State Use the Toolkit to aggregate individual outcomes and flows under $\mu$.
+\State Compute conditional moments, including the U--E rate in \eqref{eq:aggregate-ue}.
+\State Compute the numerical diagnostics in Section~\ref{sec:checks}.
+\State \Return \texttt{ModelMoments}, $V$, \texttt{Policy}, \texttt{StationaryDist} and \texttt{Diagnostics}.
+\end{algorithmic}
+\end{algorithm}
+
+The asset, effort and employment grids stay fixed during calibration. We also hold the productivity grid and $\Gamma_s$ fixed as long as $\rho_s$ and $\sigma_s$ remain externally calibrated. When comparing normalizations, we check sensitivity to the spacing and upper bound of the effort grid, as discussed in Section~\ref{sec:identification}.
+
+\clearpage
+\subsection{Updating internal parameters}
+
+Algorithm~\ref{alg:update} maps the entries of $\theta$ to the fields listed in Table~\ref{tab:internal-parameters}. For example, $\theta=(1.25,1.75)'$ sets $\kappa=1.25$ and $\eta=1.75$ in \texttt{ParamsLocal}. Each evaluation starts from the same baseline \texttt{Params}.
+
+\begin{algorithm}[H]
+\caption{Update the parameter structure}\label{alg:update}
+\small
+\begin{algorithmic}[1]
+\Statex \textbf{Inputs}\quad Baseline \texttt{Params}, candidate vector $\theta$ and \texttt{InternalParamNames}.
+\State Copy \texttt{Params} into \texttt{ParamsLocal}.
+\State Check that $\theta$ has one entry for each name in \texttt{InternalParamNames}.
+\For{each parameter $i=1,\ldots,N_\theta$}
+  \State Assign $\theta_i$ to the field of \texttt{ParamsLocal} named by entry $i$ of \texttt{InternalParamNames}.
+\EndFor
+\State \Return \texttt{ParamsLocal}.
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Computing the calibration distance}
+
+For each targeted moment, the relative deviation $D_j$ and its contribution $C_j$ are
+\begin{equation}
+ D_j(\theta)=\frac{m_j(\theta)-m_j^{\mathrm{data}}}{m_j^{\mathrm{data}}},
+ \qquad C_j(\theta)=\omega_jD_j(\theta)^2,
+ \qquad Q(\theta)=\sum_{j=1}^{N_m} C_j(\theta).
+ \label{eq:contributions}
+\end{equation}
+Reporting $C_j$ alongside the model and data values shows which moments account for the largest share of the objective. For a zero target, specify a positive scale in place of the denominator before running the calibration.
+
+\begin{algorithm}[H]
+\caption{Compute the weighted distance between model and data moments}\label{alg:distance}
+\small
+\begin{algorithmic}[1]
+\Statex \textbf{Inputs}\quad \texttt{ModelMoments} and the moment table.
+\State Set $Q\gets 0$.
+\For{each moment row $j=1,\ldots,N_m$}
+  \State Read the name, empirical target $m_j^{\mathrm{data}}$ and weight $\omega_j$.
+  \State Extract $m_j$ from \texttt{ModelMoments} by name.
+  \State Compute $D_j$ and $C_j$ using \eqref{eq:contributions} and set $Q\gets Q+C_j$.
+\EndFor
+\State \Return $Q$, the deviations $D$, the contributions $C$ and the targeted model moments $m$.
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Objective function and optimization}
+
+We use John D'Errico's \href{https://www.mathworks.com/matlabcentral/fileexchange/8277-fminsearchbnd-fminsearchcon}{\texttt{fminsearchbnd}} to impose bounds in the Nelder--Mead search. Enter $-\infty$ or $+\infty$ for an unrestricted lower or upper bound. The routine handles the transformations internally, so Algorithm~\ref{alg:objective} receives each candidate in economic units.
+
+\begin{algorithm}[H]
+\caption{Evaluate the objective at a candidate vector}\label{alg:objective}
+\small
+\begin{algorithmic}[1]
+\Statex \textbf{Inputs}\quad $\theta$, \texttt{Params}, \texttt{Grids}, \texttt{Options} and \texttt{Calibration}.
+\State Obtain \texttt{ParamsLocal} using \texttt{Params}, $\theta$ and the parameter names from \texttt{Calibration} (Algorithm~\ref{alg:update}).
+\State Solve the model with \texttt{ParamsLocal}, \texttt{Grids} and \texttt{Options} using Algorithm~\ref{alg:solve}.
+\State Compute the distance using \texttt{ModelMoments} and the moment table (Algorithm~\ref{alg:distance}).
+\State \Return the scalar objective $Q(\theta)$ to the optimizer.
+\end{algorithmic}
+\end{algorithm}
+
+\clearpage
+\subsection{Numerical accuracy checks}\label{sec:checks}
+
+We check the initial and final solutions separately from the calibration fit. First verify that both value function iteration and distribution iteration converged. Evaluate the following equalities up to numerical tolerance and check the sensitivity of the results to grid refinement.
+
+\begin{table}[H]
+\centering\small
+\caption{Numerical checks for a stationary solution}\label{tab:checks}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\linewidth}{@{}Xl@{}}
+\toprule
+\textbf{Diagnostic} & \textbf{Expected result}\\
+\midrule
+Total probability mass & $1$\\
+Employment plus unemployment & $E+U=1$\\
+E--U transition probability & $p_{EU}=\delta$\\
+Maximum search effort across employed states & $\max_{a,s}h^*(a,1,s)=0$\\
+Net inflow into unemployment & $\delta E-p_{UE}U=0$\\
+Mass at the maximum asset grid point & Negligible\\
+Share of unemployed workers choosing maximum effort & Negligible\\
+Minimum consumption under the optimal policies & Strictly positive\\
+Unemployment rate computed from the distribution & $U=\delta/(\delta+p_{UE})$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Computational workflow}
+
+Figure~\ref{fig:calibration-workflow} shows the calibration loop. Each candidate uses a local copy of the parameters. The main script applies the final vector to its own copy and solves the model once more to retain the policies and distribution at that vector.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\small, node distance=4.5mm and 6mm,
+  block/.style={draw=black!65,rounded corners=2pt,align=center,inner sep=4pt,
+    text width=35mm,minimum height=11mm},
+  main/.style={block,fill=black!5},
+  arrow/.style={-{Stealth[length=2mm]},line width=.6pt,draw=black!80},
+  lab/.style={font=\footnotesize,fill=white,inner sep=1.3pt}]
+  \node[main] (setup) {Set inputs and check\\the initial solution};
+  \node[main,right=of setup] (opt) {Optimizer proposes\\a candidate $\theta$};
+  \node[block,right=of opt] (upd) {Update parameters\\Algorithm~\ref{alg:update}};
+  \node[block,below=8mm of upd] (solve) {Solve the model\\Algorithm~\ref{alg:solve}};
+  \node[block,below=of solve] (dist) {Compute $Q(\theta)$\\Algorithm~\ref{alg:distance}};
+  \node[diamond,aspect=2.25,draw=black!65,align=center,inner sep=1.8pt,
+    font=\small,fill=black!3] (test) at (opt |- dist) {Converged?};
+  \node[main] (finish) at (setup |- dist) {Solve at $\widehat{\theta}$, check\\and report results};
+  \draw[arrow] (setup) -- (opt);
+  \draw[arrow] (opt) -- (upd);
+  \draw[arrow] (upd) -- (solve);
+  \draw[arrow] (solve) -- (dist);
+  \draw[arrow] (dist) -- (test);
+  \draw[arrow] (test.north) -- node[lab,right] {No} (opt.south);
+  \draw[arrow] (test.west) -- node[lab,above] {Yes} (finish.east);
+\end{tikzpicture}
+\caption{Internal calibration at fixed prices. If an iteration limit is reached before convergence, record the exit status and inspect the candidate before interpreting the fit.}
+\label{fig:calibration-workflow}
+\end{figure}
+
+\section*{References}
+\begin{itemize}[leftmargin=0pt,label={},itemsep=5pt]
+\item \hypertarget{ref-lt}{}Lentz, R., and T. Tran\ae s (2005). Job Search and Savings: Wealth Effects and Duration Dependence. \emph{Journal of Labor Economics}, 23(3), 467--489. \href{https://doi.org/10.1086/430284}{doi:10.1086/430284}.
+\item \hypertarget{ref-lentz}{}Lentz, R. (2009). Optimal Unemployment Insurance in an Estimated Job Search Model with Savings. \emph{Review of Economic Dynamics}, 12(1), 37--57. \href{https://doi.org/10.1016/j.red.2008.01.004}{doi:10.1016/j.red.2008.01.004}.
+\item \hypertarget{ref-lise}{}Lise, J. (2013). On-the-Job Search and Precautionary Savings. \emph{Review of Economic Studies}, 80(3), 1086--1113. \href{https://doi.org/10.1093/restud/rds042}{doi:10.1093/restud/rds042}.
+\end{itemize}
+
+\end{document}
