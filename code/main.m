@@ -60,6 +60,15 @@ Grids = create_grids(Params,Grids);    % the productivity process is fixed here
 
 Options.vfoptions.tolerance  = 1e-8;
 Options.vfoptions.maxiter    = 10000;
+
+% Grid interpolation for next-period assets (a prime)
+Options.vfoptions.gridinterplayer = 1;   % 1 = on, 0 = off
+Options.vfoptions.ngridinterp     = 20;  % extra points per coarse asset interval
+
+% The Toolkit's default search window does not guarantee global convergence.
+% Check sensitivity to maxaprimediff before interpreting calibration results.
+% Options.vfoptions.maxaprimediff = 40;  % wider window for the 121-point grid
+
 Options.simoptions.tolerance = 1e-11;
 Options.simoptions.maxit     = 100000;
 Options.checkTolerance       = 1e-6;

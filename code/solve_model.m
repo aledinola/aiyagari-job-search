@@ -43,6 +43,10 @@ simoptions.semiz_grid = Grids.semiz_grid;
 simoptions.pi_semiz = pi_semiz;
 simoptions.d_grid = h_grid;
 
+% The distribution and moment routines need the same policy indexing as VFI.
+simoptions.gridinterplayer = vfoptions.gridinterplayer;
+simoptions.ngridinterp     = vfoptions.ngridinterp;
+
 StationaryDist = StationaryDist_InfHorz(PolicyIndexes,n_h,n_a,n_s,pi_s,simoptions,Params);
 
 %% 5. Define the outcomes to aggregate in the VFI Toolkit
@@ -81,11 +85,15 @@ ModelMoments.meanSearchU = ModelMoments.search / ModelMoments.U;
 
 %% 7. Return policies in levels and check the initial and final solutions
 if nargout > 1
+    % Convert indices to levels with or without interpolation.
+    PolicyValues = PolicyInd2Val_InfHorz(PolicyIndexes,n_h,n_a,n_s,h_grid,a_grid,vfoptions);
+    PolicyValues = gather(PolicyValues);
+
     V = gather(V);
     StationaryDist = gather(StationaryDist);
     Policy.indices = gather(PolicyIndexes);
-    Policy.h = h_grid(squeeze(Policy.indices(1,:,:,:)));
-    Policy.aprime = a_grid(squeeze(Policy.indices(2,:,:,:)));
+    Policy.h = squeeze(PolicyValues(1,:,:,:));
+    Policy.aprime = squeeze(PolicyValues(2,:,:,:));
 
     % Consumption for unemployed (1) and employed (2) workers.
     Policy.c = zeros(n_a,2,n_s);

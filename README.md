@@ -9,7 +9,7 @@ A monthly, infinite-horizon model of savings and job search without voluntary qu
 ## Getting started
 
 1. Install MATLAB with Parallel Computing Toolbox and a supported GPU. The infinite-horizon semi-exogenous solver used here requires a GPU.
-2. Install the [VFI Toolkit for MATLAB](https://github.com/vfitoolkit/VFIToolkit-matlab) separately. Use a version with the three `_InfHorz` routines called in [solve_model.m](code/solve_model.m). The interfaces were checked against [this revision](https://github.com/vfitoolkit/VFIToolkit-matlab/tree/262d3df22d5581f1f8ecee3d7227f67203ce6344).
+2. Install the [VFI Toolkit for MATLAB](https://github.com/vfitoolkit/VFIToolkit-matlab) separately. Use a version with the `_InfHorz` routines called in [solve_model.m](code/solve_model.m), including `PolicyInd2Val_InfHorz`. The interfaces were checked against [this revision](https://github.com/vfitoolkit/VFIToolkit-matlab/tree/262d3df22d5581f1f8ecee3d7227f67203ce6344).
 3. Add the Toolkit and its subfolders to your MATLAB path. For example, use `addpath(genpath(toolkitFolder))` with the path to your installation. The grid routine uses the Toolkit’s `discretizeAR1_Rouwenhorst` and `MarkovChainMoments`.
 4. In MATLAB, from the repository root, run
 
@@ -18,6 +18,14 @@ run('code/main.m')
 ```
 
 The default run solves once at the initial parameter vector. Inspect the numerical diagnostics before fitting any targets. Each run with saving enabled replaces the previous local output. Generated results are ignored by Git.
+
+## Asset grid interpolation
+
+Set `Options.vfoptions.gridinterplayer` in Section 4 of [main.m](code/main.m) to 1 (on, the default here) or 0 (off). When enabled, `Options.vfoptions.ngridinterp` adds 20 equally spaced choices for next-period assets between each pair of adjacent asset points. This gives 2,521 possible savings choices over the full grid. Current assets and the stationary distribution still use 121 asset points. The effort grid is unchanged.
+
+**Check sensitivity to `maxaprimediff` before interpreting the calibration.** The [infinite-horizon solver](https://github.com/vfitoolkit/VFIToolkit-matlab/blob/262d3df22d5581f1f8ecee3d7227f67203ce6344/ValueFnIter/InfHorz/ValueFnIter_InfHorz.m#L97-L120) searches a window around the coarse-grid optimum. The Toolkit warns that the default window does not guarantee global convergence.
+
+For the current 121-point grid, first solve at fixed parameters with the default window (25 coarse intervals on either side). Then uncomment `Options.vfoptions.maxaprimediff = 40` in `main.m` and solve again with the same parameters and grids. Compare savings and effort policies, the U–E rate and the calibration objective. Save the first results separately before rerunning. Increasing `ngridinterp` refines the spacing within the window, while increasing `maxaprimediff` widens the search.
 
 ## Calibration and identification
 
