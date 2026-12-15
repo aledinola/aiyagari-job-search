@@ -77,17 +77,16 @@ ModelMoments.pUErich = ModelMoments.richUE / ModelMoments.richU;
 ModelMoments.meanSearchU = ModelMoments.search / ModelMoments.U;
 
 %% 7. Return policies in levels and check the initial and final solutions
-if nargout == 1
-    return    % The objective function only needs moments.
-end
-V = gather(V);
-StationaryDist = gather(StationaryDist);
-Policy.indices = gather(PolicyIndexes);
-Policy.h = h_grid(squeeze(Policy.indices(1,:,:,:)));
-Policy.aprime = a_grid(squeeze(Policy.indices(2,:,:,:)));
+if nargout > 1
+    V = gather(V);
+    StationaryDist = gather(StationaryDist);
+    Policy.indices = gather(PolicyIndexes);
+    Policy.h = h_grid(squeeze(Policy.indices(1,:,:,:)));
+    Policy.aprime = a_grid(squeeze(Policy.indices(2,:,:,:)));
 
-% State dimensions are (assets, employment, productivity).
-income = [Params.bU*ones(1,n_s); Params.w*s_grid'];
-Policy.c = (1+Params.r)*a_grid + reshape(income,[1,2,n_s]) - Policy.aprime;
-Diagnostics = check_solution(Params,Grids,Options,ModelMoments,V,Policy,StationaryDist);
+    % State dimensions are (assets, employment, productivity).
+    income = [Params.bU*ones(1,n_s); Params.w*s_grid'];
+    Policy.c = (1+Params.r)*a_grid + reshape(income,[1,2,n_s]) - Policy.aprime;
+    Diagnostics = check_solution(Params,Grids,Options,ModelMoments,V,Policy,StationaryDist);
+end
 end
