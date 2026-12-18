@@ -3,19 +3,24 @@ function [Q,Fit] = compute_distance(ModelMoments,targetNames,dataMoments,weights
 %
 % INPUTS:
 % ModelMoments: Structure of scalar moments returned by solve_model.
-% targetNames:  Cell array of J field names in ModelMoments.
-% dataMoments:  Vector of J empirical values in the same order.
-% weights:      Vector of J calibration weights in the same order.
+% targetNames:  Cell array or string vector of J field names in ModelMoments.
+% dataMoments:  Numeric vector of J nonzero empirical values in target order.
+% weights:      Numeric vector of J nonnegative weights in target order.
 %
 % OUTPUTS:
-% Q:   Scalar calibration objective.
-% Fit: Table with one row per target and its contribution to Q.
+% Q:   Scalar sum of weighted squared relative deviations. An undefined
+%      moment with positive weight gives Inf. Zero weights contribute zero.
+% Fit: Optional [J,6] table with Name, Target, Weight, Model, Deviation
+%      and Contribution in target order.
 
 targetNames = string(targetNames);
 J = numel(targetNames);
-assert(numel(dataMoments) == J && numel(weights) == J, ...
-    'targetNames, dataMoments and weights must have the same number of elements.')
-assert(all(dataMoments(:) ~= 0), 'Relative deviations require nonzero data moments.')
+if numel(dataMoments) ~= J || numel(weights) ~= J
+    error('targetNames, dataMoments and weights must have the same number of elements.')
+end
+if any(dataMoments(:) == 0)
+    error('Relative deviations require nonzero data moments.')
+end
 
 model = zeros(J,1);
 for j = 1:J

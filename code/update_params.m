@@ -1,9 +1,23 @@
 function ParamsLocal = update_params(Params,theta,InternalParamNames)
-% Algorithm 3. Initialize or replace only the fields named in Table 4.
+% UPDATE_PARAMS Set internal parameters by name on a local copy (Algorithm 3).
+%
+% INPUTS:
+% Params:             Baseline parameter structure.
+% theta:              Numeric vector of K candidate parameter values.
+% InternalParamNames: String vector of K field names in the same order as theta.
+%
+% OUTPUTS:
+% ParamsLocal: Copy of Params with field InternalParamNames(i) set to theta(i)
+%              for each i. All other fields retain their baseline values.
+
+if numel(theta) ~= numel(InternalParamNames)
+    error('Expected one value per parameter.')
+end
+
 ParamsLocal = Params;
-assert(numel(theta) == numel(InternalParamNames), 'Expected one value per parameter.')
 for i = 1:numel(theta)
     name = InternalParamNames(i);
     ParamsLocal.(name) = theta(i);
 end
-end
+
+end %end function

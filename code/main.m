@@ -1,5 +1,15 @@
 % Aiyagari with job search and no voluntary quits (Algorithm 1).
 % Monthly model at fixed prices. All numerical inputs are illustrative.
+%
+% INPUTS:
+% Set the run switches below and edit parameters, calibration tables, grids
+% and numerical options in Sections 1-4. The script takes no arguments.
+%
+% OUTPUTS:
+% The workspace contains the solution from solve_model, the scalar objective
+% Q, the target fit table Fit and ParameterReport. With saveResults enabled,
+% the script writes solution.mat and CSV tables under results. Enabling
+% plotResults as well saves the search effort figure.
 
 clear,clc,close all 
 root = fileparts(fileparts(mfilename('fullpath')));
@@ -54,9 +64,15 @@ dataMoments = Calibration.Targets.Target;
 weights     = Calibration.Targets.Weight;
 
 % Check the two tables once before solving.
-assert(all(lb <= theta0 & theta0 <= ub), 'Initial guesses must lie within bounds.')
-assert(numel(unique(InternalParamNames)) == numel(theta0), 'Duplicate internal parameter.')
-assert(all(weights >= 0) && any(weights > 0), 'Use nonnegative weights, at least one positive.')
+if ~all(lb <= theta0 & theta0 <= ub)
+    error('Initial guesses must lie within bounds.')
+end
+if numel(unique(InternalParamNames)) ~= numel(theta0)
+    error('Duplicate internal parameter.')
+end
+if ~all(weights >= 0) || ~any(weights > 0)
+    error('Use nonnegative weights, at least one positive.')
+end
 
 %% 4. Grids and numerical options
 Grids.n_a = 121;   Grids.a_max = 60;
@@ -96,7 +112,9 @@ Params = update_params(Params,theta,InternalParamNames);
 exitflag = [];
 if calibrate
     disp('Initial fit'); disp(Fit)
-    assert(isfinite(Q), 'Check the initial fit and the mass of each targeted group.')
+    if ~isfinite(Q)
+        error('Check the initial fit and the mass of each targeted group.')
+    end
     objective = @(x) objective_function(x,Params,Grids,Options,Calibration);
     [theta,Qmin,exitflag] = fminsearchbnd(objective,theta0,lb,ub,Calibration.Optimizer);
     fprintf('Optimizer exit flag = %d, objective = %.6g\n',exitflag,Qmin)

@@ -1,5 +1,20 @@
 function Diagnostics = check_solution(Params,Grids,Options,ModelMoments,V,Policy,mu)
-% Section 12.8. Check the initial and final solutions separately from the fit.
+% CHECK_SOLUTION Check feasibility and stationary labor flows (Section 12.8).
+%
+% INPUTS:
+% Params:       Model parameters including the monthly separation rate delta.
+% Grids:        Grid structure including the upper effort bound h_max.
+% Options:      Structure with checkTolerance for numerical errors and
+%               boundaryTolerance for warnings about mass at grid limits.
+% ModelMoments: Structure of stationary employment stocks and transition rates.
+% V:            [n_a,2,n_s] value by assets, employment and productivity.
+% Policy:       Structure with [n_a,2,n_s] consumption c and effort h arrays.
+% mu:           [n_a,2,n_s] stationary probability mass, unemployed first.
+%
+% OUTPUTS:
+% Diagnostics: Structure of scalar feasibility and mass checks, flow errors,
+%              implied unemployment and measures of mass at the grid limits.
+
 U = ModelMoments.U;
 E = ModelMoments.E;
 pUE = ModelMoments.pUE;
@@ -32,4 +47,5 @@ end
 if Diagnostics.shareAtEffortMax > Options.boundaryTolerance
     warning('Check the upper bound of the search effort grid.')
 end
-end
+
+end %end function

@@ -1,5 +1,22 @@
 function [ModelMoments,V,Policy,StationaryDist,Diagnostics] = solve_model(Params,Grids,Options)
-% Algorithm 2. Solve the household problem at given prices and parameters.
+% SOLVE_MODEL Solve the household problem at fixed prices (Algorithm 2).
+%
+% INPUTS:
+% Params:  Structure of monthly model parameters, prices and wealth cutoff.
+% Grids:   Structure of grids and productivity transitions from create_grids.
+% Options: Structure of solver, distribution and diagnostic settings from main.
+%
+% OUTPUTS:
+% ModelMoments:   Structure of scalar stationary means, flows and conditional
+%                 rates. A conditional rate is undefined for an empty group.
+% V:              [n_a,2,n_s] optimal value by assets, employment and productivity.
+% Policy:         Structure with Toolkit indices and [n_a,2,n_s] arrays for
+%                 effort h, next month's assets aprime and consumption c.
+% StationaryDist: [n_a,2,n_s] stationary probability mass in the same order as V.
+% Diagnostics:    Structure of numerical checks returned by check_solution.
+%
+% Employment index 1 is unemployed and 2 is employed. Requesting only
+% ModelMoments skips conversion of policy indices to levels and diagnostics.
 
 %% 1. Unpack the grids
 a_grid = Grids.a_grid;
@@ -106,4 +123,5 @@ if nargout > 1
 
     Diagnostics = check_solution(Params,Grids,Options,ModelMoments,V,Policy,StationaryDist);
 end
-end
+
+end %end function

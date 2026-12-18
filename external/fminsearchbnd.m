@@ -7,8 +7,11 @@ function [x,fval,exitflag,output] = fminsearchbnd(fun,x0,LB,UB,options,varargin)
 % usage: x=FMINSEARCHBND(fun,x0,LB,UB,options,p1,p2,...)
 % usage: [x,fval,exitflag,output]=FMINSEARCHBND(fun,x0,...)
 %
-% arguments:
-%  fun, x0, options - see the help for FMINSEARCH
+% INPUTS:
+%  fun - objective returning a scalar for fun(x,varargin{:}).
+%  x0 - numeric array of starting values, one per parameter.
+%  options - optional scalar options structure for FMINSEARCH.
+%  varargin - optional extra arguments passed to fun after x.
 %
 %  LB - lower bound vector or array, must be the same size as x0
 %
@@ -29,6 +32,13 @@ function [x,fval,exitflag,output] = fminsearchbnd(fun,x0,LB,UB,options,varargin)
 %
 %       Variables may be fixed in value by setting the corresponding
 %       lower and upper bounds to exactly the same value.
+%
+% OUTPUTS:
+%  x - bounded parameter estimates with the same dimensions as x0.
+%  fval - scalar objective value at x.
+%  exitflag - scalar FMINSEARCH termination code, or 0 if all bounds fix x.
+%  output - structure with iteration and evaluation counts, algorithm and
+%           termination message.
 %
 % Notes:
 %
@@ -236,6 +246,15 @@ x = reshape(x,xsize);
 
 % Use a nested function as the OutputFcn wrapper
   function stop = outfun_wrapper(x,varargin);
+    % OUTFUN_WRAPPER Call the user's output function with bounded parameters.
+    %
+    % INPUTS:
+    % x:        Vector with one unconstrained entry per free parameter.
+    % varargin: Optimizer values, iteration state and internal params structure.
+    %
+    % OUTPUTS:
+    % stop: Scalar logical returned by the user's callback to stop the search.
+
     % we need to transform x first
     xtrans = xtransform(x,params);
 
@@ -250,7 +269,14 @@ end % mainline end
 % ========= begin subfunctions =========
 % ======================================
 function fval = intrafun(x,params)
-% transform variables, then call original function
+% INTRAFUN Evaluate the original objective at the bounded parameters.
+%
+% INPUTS:
+% x:      Vector with one unconstrained entry per free parameter.
+% params: Structure with bounds, original array size, objective and extra arguments.
+%
+% OUTPUTS:
+% fval: Scalar objective value at the transformed parameters.
 
 % transform
 xtrans = xtransform(x,params);
@@ -262,7 +288,14 @@ end % sub function intrafun end
 
 % ======================================
 function xtrans = xtransform(x,params)
-% converts unconstrained variables into their original domains
+% XTRANSFORM Map free variables to their original domains and restore fixed values.
+%
+% INPUTS:
+% x:      Vector with one unconstrained entry per free parameter.
+% params: Structure with original array size, bounds and bound classes.
+%
+% OUTPUTS:
+% xtrans: Array of bounded and fixed values with the same dimensions as x0.
 
 xtrans = zeros(params.xsize);
 % k allows some variables to be fixed, thus dropped from the
