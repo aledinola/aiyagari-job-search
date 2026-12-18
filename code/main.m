@@ -1,8 +1,11 @@
 % Aiyagari with job search and no voluntary quits (Algorithm 1).
 % Monthly model at fixed prices. All numerical inputs are illustrative.
-clearvars
+
+clear,clc,close all 
 root = fileparts(fileparts(mfilename('fullpath')));
 addpath(fullfile(root,'code'), fullfile(root,'external'))
+% Add toolkit
+%addpath(genpath('C:\Users\aledi\OneDrive\Documents\GitHub\VFIToolkit-matlab'))
 
 calibrate   = false;    % true to fit the internal parameters
 plotResults = true;
@@ -62,7 +65,7 @@ Options.vfoptions.tolerance  = 1e-8;
 Options.vfoptions.maxiter    = 10000;
 
 % Grid interpolation for next-period assets (a prime)
-Options.vfoptions.gridinterplayer = 1;   % 1 = on, 0 = off
+Options.vfoptions.gridinterplayer = 0;   % 1 = on, 0 = off
 Options.vfoptions.ngridinterp     = 20;  % extra points per coarse asset interval
 
 % The Toolkit's default search window does not guarantee global convergence.
