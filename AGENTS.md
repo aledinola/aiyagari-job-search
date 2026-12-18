@@ -32,7 +32,7 @@ Keep `update_params.m`, `objective_function.m` and `compute_distance.m` generic.
 
 ### Data targets and model moments
 
-- Use `Calibration.Targets` as the sole list of targets and weights. Each row of `targets` contains the exact `ModelMoments` field name, data value and nonnegative weight. For zero targets, supply a positive `Scale` in a fourth column. Document the source, units, frequency, population and any sample restrictions. Never invent empirical values.
+- Use `Calibration.Targets` as the sole list of targets and weights. Each row of `targets` contains the exact `ModelMoments` field name, data value and nonnegative weight. Pass the three columns separately to `compute_distance`. Relative deviations require nonzero data values. Document the source, units, frequency, population and any sample restrictions. Never invent empirical values.
 - Check [solve_model.m](code/solve_model.m) first. For example, `assets` already exists, so targeting it requires only a new target row. Compute all defined moments independently of which ones are targeted.
 - For a new aggregate, add the individual outcome to `FnsToEvaluate` in Section 5. Section 6 copies each Toolkit mean into `ModelMoments` automatically. Form ratios and conditional moments there, **before** `if nargout > 1`. The objective requests only one output.
 - For example, to compute mean assets among unemployed workers, add `FnsToEvaluate.assetsU = @(h,ap,a,e,s) a*(1-e);` in Section 5 and `ModelMoments.meanAssetsU = ModelMoments.assetsU / ModelMoments.U;` in Section 6. Check that the group has positive mass. Target `meanAssetsU` only if requested.

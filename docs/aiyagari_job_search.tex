@@ -609,20 +609,19 @@ For each targeted moment, the relative deviation $D_j$ and its contribution $C_j
  \qquad Q(\theta)=\sum_{j=1}^{N_m} C_j(\theta).
  \label{eq:contributions}
 \end{equation}
-Reporting $C_j$ alongside the model and data values shows which moments account for the largest share of the objective. For a zero target, specify a positive scale in place of the denominator before running the calibration.
+The solver returns a structure named \texttt{ModelMoments}. We pass the three columns of Table~\ref{tab:moment-weights} separately, in the same row order. Each name identifies a field in \texttt{ModelMoments}.
 
 \begin{algorithm}[H]
 \caption{Compute the weighted distance between model and data moments}\label{alg:distance}
 \small
 \begin{algorithmic}[1]
-\Statex \textbf{Inputs}\quad \texttt{ModelMoments} and the moment table.
-\State Set $Q\gets 0$.
-\For{each moment row $j=1,\ldots,N_m$}
-  \State Read the name, empirical target $m_j^{\mathrm{data}}$ and weight $\omega_j$.
-  \State Extract $m_j$ from \texttt{ModelMoments} by name.
-  \State Compute $D_j$ and $C_j$ using \eqref{eq:contributions} and set $Q\gets Q+C_j$.
+\Statex \textbf{Inputs}\quad \texttt{ModelMoments}, \texttt{targetNames}, \texttt{dataMoments} and \texttt{weights}.
+\State Check that the last three inputs each contain $N_m$ elements and that all targets are nonzero.
+\For{$j=1,\ldots,N_m$}
+  \State Read $m_j$ from the field of \texttt{ModelMoments} named by entry $j$ of \texttt{targetNames}.
 \EndFor
-\State \Return $Q$, the deviations $D$, the contributions $C$ and the targeted model moments $m$.
+\State Compute $D$, $C$ and $Q$ using \eqref{eq:contributions}. Set $C_j=0$ for any moment with zero weight.
+\State \Return $Q$ and, if requested, the table \texttt{Fit} with one row per target.
 \end{algorithmic}
 \end{algorithm}
 
@@ -637,7 +636,7 @@ We use John D'Errico's \href{https://www.mathworks.com/matlabcentral/fileexchang
 \Statex \textbf{Inputs}\quad $\theta$, \texttt{Params}, \texttt{Grids}, \texttt{Options} and \texttt{Calibration}.
 \State Obtain \texttt{ParamsLocal} using \texttt{Params}, $\theta$ and the parameter names from \texttt{Calibration} (Algorithm~\ref{alg:update}).
 \State Solve the model with \texttt{ParamsLocal}, \texttt{Grids} and \texttt{Options} using Algorithm~\ref{alg:solve}.
-\State Compute the distance using \texttt{ModelMoments} and the moment table (Algorithm~\ref{alg:distance}).
+\State Pass \texttt{ModelMoments}, the target names, data values and weights to Algorithm~\ref{alg:distance}.
 \State \Return the scalar objective $Q(\theta)$ to the optimizer.
 \end{algorithmic}
 \end{algorithm}

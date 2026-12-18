@@ -49,10 +49,13 @@ targets = {
 Calibration.Targets = cell2table(targets, ...
     'VariableNames', {'Name','Target','Weight'});
 
+targetNames = cellstr(Calibration.Targets.Name);
+dataMoments = Calibration.Targets.Target;
+weights     = Calibration.Targets.Weight;
+
 % Check the two tables once before solving.
 assert(all(lb <= theta0 & theta0 <= ub), 'Initial guesses must lie within bounds.')
 assert(numel(unique(InternalParamNames)) == numel(theta0), 'Duplicate internal parameter.')
-weights = Calibration.Targets.Weight;
 assert(all(weights >= 0) && any(weights > 0), 'Use nonnegative weights, at least one positive.')
 
 %% 4. Grids and numerical options
@@ -87,7 +90,7 @@ Calibration.Optimizer.TolFun = 1e-8;
 theta = theta0;
 Params = update_params(Params,theta,InternalParamNames);
 [ModelMoments,V,Policy,StationaryDist,Diagnostics] = solve_model(Params,Grids,Options);
-[Q,Fit] = compute_distance(ModelMoments,Calibration.Targets);
+[Q,Fit] = compute_distance(ModelMoments,targetNames,dataMoments,weights);
 
 %% 6. Optional internal calibration
 exitflag = [];
@@ -104,7 +107,7 @@ if calibrate
     % Recover the policies and distribution at the returned parameter vector.
     Params = update_params(Params,theta,InternalParamNames);
     [ModelMoments,V,Policy,StationaryDist,Diagnostics] = solve_model(Params,Grids,Options);
-    [Q,Fit] = compute_distance(ModelMoments,Calibration.Targets);
+    [Q,Fit] = compute_distance(ModelMoments,targetNames,dataMoments,weights);
 end
 
 %% 7. Report parameters, fit and numerical diagnostics
