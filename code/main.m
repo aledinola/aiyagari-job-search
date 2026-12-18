@@ -143,7 +143,7 @@ if plotResults
     figure('Color','w')
     plot(Grids.a_grid,squeeze(Policy.h(:,1,:)),'LineWidth',1.4)
     xlabel('Assets'); ylabel('Search effort when unemployed')
-    legend(compose('s = %.2f',Grids.s_grid),'Location','best')
+    legend(compose('s = %.2f',gather(Grids.s_grid)),'Location','best')
     if saveResults
         exportgraphics(gcf,fullfile(results,'figures','search_effort.pdf'))
     end

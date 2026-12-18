@@ -31,13 +31,12 @@ n_s = Grids.n_s;
 % Rows are current states, columns are next states. Unemployed comes first.
 % Rebuild these matrices at each solve because lambda or delta may change.
 delta = Params.delta;
-pi_semiz = zeros(2,2,n_h);
-for ih = 1:n_h
-    h = h_grid(ih);
-    p = 1 - exp(-Params.lambda*h);
-    pi_semiz(:,:,ih) = [1-p,   p;
-                        delta, 1-delta];
-end
+p = reshape(1 - exp(-Params.lambda*h_grid),1,1,n_h);
+pi_semiz = zeros(2,2,n_h,'like',h_grid);
+pi_semiz(1,1,:) = 1-p;
+pi_semiz(1,2,:) = p;
+pi_semiz(2,1,:) = delta;
+pi_semiz(2,2,:) = 1-delta;
 
 %% 3. Solve the Bellman equation
 vfoptions = Options.vfoptions;
@@ -104,22 +103,21 @@ ModelMoments.meanSearchU = ModelMoments.search / ModelMoments.U;
 if nargout > 1
     % Convert indices to levels with or without interpolation.
     PolicyValues = PolicyInd2Val_InfHorz(PolicyIndexes,n_h,n_a,n_s,h_grid,a_grid,vfoptions);
-    PolicyValues = gather(PolicyValues);
+    aprime = reshape(PolicyValues(2,:,:,:),n_a,2,n_s);
+
+    % Compute consumption on the GPU across all productivity states.
+    assetsWithInterest = (1 + Params.r) * a_grid;
+    wages = Params.w * reshape(s_grid,1,1,n_s);
+    c = zeros(n_a,2,n_s,'like',a_grid);
+    c(:,1,:) = assetsWithInterest + Params.bU - aprime(:,1,:);
+    c(:,2,:) = assetsWithInterest + wages - aprime(:,2,:);
 
     V = gather(V);
     StationaryDist = gather(StationaryDist);
     Policy.indices = gather(PolicyIndexes);
-    Policy.h = squeeze(PolicyValues(1,:,:,:));
-    Policy.aprime = squeeze(PolicyValues(2,:,:,:));
-
-    % Consumption for unemployed (1) and employed (2) workers.
-    Policy.c = zeros(n_a,2,n_s);
-    assetsWithInterest = (1 + Params.r) * a_grid;
-    for i_s = 1:n_s
-        s = s_grid(i_s);
-        Policy.c(:,1,i_s) = assetsWithInterest + Params.bU  - Policy.aprime(:,1,i_s);
-        Policy.c(:,2,i_s) = assetsWithInterest + Params.w*s - Policy.aprime(:,2,i_s);
-    end
+    Policy.h = gather(reshape(PolicyValues(1,:,:,:),n_a,2,n_s));
+    Policy.aprime = gather(aprime);
+    Policy.c = gather(c);
 
     Diagnostics = check_solution(Params,Grids,Options,ModelMoments,V,Policy,StationaryDist);
 end

@@ -4,7 +4,7 @@ A monthly, infinite-horizon model of savings and job search without voluntary qu
 
 [Read the model and algorithms (PDF)](docs/aiyagari_job_search.pdf) · [LaTeX source](docs/aiyagari_job_search.tex) · [Main script](code/main.m)
 
-**Status.** Initial MATLAB implementation. The numerical inputs are illustrative. The baseline solve has been checked in MATLAB. The full calibration has not been run.
+**Status.** The baseline solve and one-parameter calibration have been checked in MATLAB on a GPU. The numerical inputs are illustrative.
 
 ## Getting started
 
@@ -19,9 +19,11 @@ run('code/main.m')
 
 The default run solves once at the initial parameter vector. Inspect the numerical diagnostics before fitting any targets. Each run with saving enabled replaces the previous local output. Generated results are ignored by Git.
 
+`create_grids` keeps the asset, effort, employment and productivity grids and the productivity transition matrix on the GPU across solves. The saved `Grids` structure retains these GPU arrays. The returned value function, policies, stationary distribution and model moments are CPU arrays.
+
 ## Asset grid interpolation
 
-Set `Options.vfoptions.gridinterplayer` in Section 4 of [main.m](code/main.m) to 1 (on, the default here) or 0 (off). When enabled, `Options.vfoptions.ngridinterp` adds 20 equally spaced choices for next-period assets between each pair of adjacent asset points. This gives 2,521 possible savings choices over the full grid. Current assets and the stationary distribution still use 121 asset points. The effort grid is unchanged.
+Set `Options.vfoptions.gridinterplayer` in Section 4 of [main.m](code/main.m) to 1 (on) or 0 (off, the default). When enabled, `Options.vfoptions.ngridinterp` adds 20 equally spaced choices for next-period assets between each pair of adjacent asset points. This gives 2,521 possible savings choices over the full grid. Current assets and the stationary distribution still use 121 asset points. The effort grid is unchanged.
 
 **Check sensitivity to `maxaprimediff` before interpreting the calibration.** The [infinite-horizon solver](https://github.com/vfitoolkit/VFIToolkit-matlab/blob/262d3df22d5581f1f8ecee3d7227f67203ce6344/ValueFnIter/InfHorz/ValueFnIter_InfHorz.m#L97-L120) searches a window around the coarse-grid optimum. The Toolkit warns that the default window does not guarantee global convergence.
 
