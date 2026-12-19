@@ -615,10 +615,10 @@ The solver returns a structure named \texttt{ModelMoments}. We pass the three co
 \caption{Compute the weighted distance between model and data moments}\label{alg:distance}
 \small
 \begin{algorithmic}[1]
-\Statex \textbf{Inputs}\quad \texttt{ModelMoments}, \texttt{targetNames}, \texttt{dataMoments} and \texttt{weights}.
+\Statex \textbf{Inputs}\quad \texttt{ModelMoments}, \texttt{targetNames}, \texttt{data\_moments\_vec} and \texttt{weights\_vec}.
 \State Check that the last three inputs each contain $N_m$ elements and that all targets are nonzero.
 \For{$j=1,\ldots,N_m$}
-  \State Read $m_j$ from the field of \texttt{ModelMoments} named by entry $j$ of \texttt{targetNames}.
+  \State Copy the field of \texttt{ModelMoments} named by \texttt{targetNames}$(j)$ into \texttt{model\_moments\_vec}$(j)$.
 \EndFor
 \State Compute $D$, $C$ and $Q$ using \eqref{eq:contributions}. Set $C_j=0$ for any moment with zero weight.
 \State \Return $Q$ and, if requested, the table \texttt{Fit} with one row per target.

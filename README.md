@@ -45,13 +45,13 @@ Start with [main.m](code/main.m). Section 1 fixes the external parameters, price
 The internal parameter table determines the order of the candidate vector, initial guesses and bounds. The target table independently pairs each model moment with its data value and weight. Pass its three columns to the distance function in the same order.
 
 ```matlab
-targetNames = cellstr(Calibration.Targets.Name);
-dataMoments = Calibration.Targets.Target;
-weights     = Calibration.Targets.Weight;
-[Q,Fit] = compute_distance(ModelMoments,targetNames,dataMoments,weights);
+targetNames      = cellstr(Calibration.Targets.Name);
+data_moments_vec = Calibration.Targets.Target;
+weights_vec      = Calibration.Targets.Weight;
+[Q,Fit] = compute_distance(ModelMoments,targetNames,data_moments_vec,weights_vec);
 ```
 
-Each name must match a field in the structure returned by `solve_model`. The three lists must have the same length. Relative deviations require nonzero data values. The fit table reports the model value, relative deviation and weighted squared deviation for each target. An empty group with positive weight gives an infinite objective.
+`compute_distance` reads the named fields of the `ModelMoments` structure into the numeric vector `model_moments_vec`. Its entries follow the same order as `data_moments_vec` and `weights_vec`. The three vectors must have the same length. Relative deviations require nonzero data values. The fit table reports the model value, relative deviation and weighted squared deviation for each target. An empty group with positive weight gives an infinite objective.
 
 **Identification.** For a given curvature $\eta$, the two scale parameters enter the model through $\kappa/\lambda^\eta$ when effort is unobserved and its units are unrestricted. When changing the normalization, check the effort grid spacing and upper bound. Keep the wealth cutoff consistent across the model and data. Once both transition rates are matched in steady state, unemployment is an implied moment.
 

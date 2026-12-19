@@ -1,11 +1,11 @@
-function [Q,Fit] = compute_distance(ModelMoments,targetNames,dataMoments,weights)
+function [Q,Fit] = compute_distance(ModelMoments,targetNames,data_moments_vec,weights_vec)
 % COMPUTE_DISTANCE Sum weighted squared relative deviations (Algorithm 4).
 %
 % INPUTS:
-% ModelMoments: Structure of scalar moments returned by solve_model.
-% targetNames:  Cell array or string vector of J field names in ModelMoments.
-% dataMoments:  Numeric vector of J nonzero empirical values in target order.
-% weights:      Numeric vector of J nonnegative weights in target order.
+% ModelMoments:     Structure of scalar moments returned by solve_model.
+% targetNames:      Cell array or string vector of J field names in ModelMoments.
+% data_moments_vec: Numeric vector of J nonzero empirical values in target order.
+% weights_vec:      Numeric vector of J nonnegative weights in target order.
 %
 % OUTPUTS:
 % Q:   Scalar sum of weighted squared relative deviations. An undefined
@@ -15,30 +15,32 @@ function [Q,Fit] = compute_distance(ModelMoments,targetNames,dataMoments,weights
 
 targetNames = string(targetNames);
 J = numel(targetNames);
-if numel(dataMoments) ~= J || numel(weights) ~= J
-    error('targetNames, dataMoments and weights must have the same number of elements.')
+if numel(data_moments_vec) ~= J || numel(weights_vec) ~= J
+    error('targetNames, data_moments_vec and weights_vec must have the same number of elements.')
 end
-if any(dataMoments(:) == 0)
+if any(data_moments_vec(:) == 0)
     error('Relative deviations require nonzero data moments.')
 end
 
-model = zeros(J,1);
+% Extract the targeted fields of ModelMoments into a numeric column vector.
+model_moments_vec = zeros(J,1);
 for j = 1:J
-    model(j) = ModelMoments.(targetNames(j));
+    model_moments_vec(j) = ModelMoments.(targetNames(j));
 end
 
-dataMoments = dataMoments(:);
-weights = weights(:);
-deviation = (model - dataMoments) ./ dataMoments;
-contribution = weights .* deviation.^2;
-contribution(weights == 0) = 0;
-Q = sum(contribution);
+data_moments_vec = data_moments_vec(:);
+weights_vec = weights_vec(:);
+deviation_vec = (model_moments_vec - data_moments_vec) ./ data_moments_vec;
+contribution_vec = weights_vec .* deviation_vec.^2;
+contribution_vec(weights_vec == 0) = 0;
+Q = sum(contribution_vec);
 if ~isfinite(Q)    % e.g. no unemployed workers in a targeted wealth group
     Q = Inf;
 end
 
 if nargout > 1
-    Fit = table(targetNames(:),dataMoments,weights,model,deviation,contribution, ...
+    Fit = table(targetNames(:),data_moments_vec,weights_vec,model_moments_vec, ...
+        deviation_vec,contribution_vec, ...
         'VariableNames',{'Name','Target','Weight','Model','Deviation','Contribution'});
 end
 
