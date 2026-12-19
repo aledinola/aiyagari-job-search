@@ -8,7 +8,8 @@ Read README.md and the relevant sections of docs/aiyagari_job_search.tex before 
 - Preserve the baseline Params when evaluating a candidate. Update a local copy by field name. Keep parameter and moment order independent.
 - Treat all calibration inputs as illustrative unless a source is documented. Do not interpret an optimizer exit flag as evidence of identification.
 - Keep the VFI Toolkit external. Retain the license with fminsearchbnd.
-- Keep generated results out of Git. Recompile and check the PDF when changing the note.
+- Track the baseline search effort PDF and the parameter and fit CSVs from a run with `calibrate = false`. Keep MAT files, logs and temporary results out of Git.
+- Recompile and check the PDF when changing the note.
 - When testing, start with a single solve and inspect Section 12.8 diagnostics. State which checks ran and whether MATLAB and a compatible GPU were available.
 
 ## Extending the calibration

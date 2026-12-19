@@ -17,7 +17,11 @@ A monthly, infinite-horizon model of savings and job search without voluntary qu
 main
 ```
 
-The default run solves once at the initial parameter vector. Inspect the numerical diagnostics before fitting any targets. Each run with saving enabled replaces the previous local output. Generated results are ignored by Git.
+The default run solves once at the initial parameter vector with `calibrate = false`. Inspect the numerical diagnostics before fitting any targets.
+
+**Baseline results** · [Search effort by assets and productivity (PDF)](results/figures/search_effort.pdf) · [Parameters (CSV)](results/tables/parameters.csv) · [Fit (CSV)](results/tables/fit.csv)
+
+Each run with saving enabled overwrites the corresponding local files. After a calibration run, restore the baseline settings and rerun `main` before committing results. Git ignores `solution.mat`, logs and temporary results.
 
 Set the grid bounds in Section 4 of [main.m](code/main.m). The asset grid runs from `a_min` to `a_max`, with more points near the borrowing limit. The baseline sets `a_min = 0`. A negative value allows borrowing. The effort grid is evenly spaced from `h_min` to `h_max`. Keep `h_min = 0` so employed workers can choose zero effort.
 
@@ -83,7 +87,7 @@ After optimization, the main script solves again at the returned parameters to r
 | [code/check_solution.m](code/check_solution.m) | Check mass, feasibility, flows, unemployment and grid boundaries |
 | [docs/](docs/) | Model, identification discussion and pseudocode |
 | [external/](external/) | Bounded Nelder–Mead optimizer and license |
-| [results/](results/) | Local solution, figures and CSV tables |
+| [results/](results/) | Baseline figure and CSV tables, plus the locally saved solution |
 
 ### Solver interface
 
