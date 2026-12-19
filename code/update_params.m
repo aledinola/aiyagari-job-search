@@ -1,22 +1,22 @@
-function ParamsLocal = update_params(Params,theta,InternalParamNames)
+function ParamsLocal = update_params(Params,theta,internal_param_names)
 % UPDATE_PARAMS Set internal parameters by name on a local copy (Algorithm 3).
 %
 % INPUTS:
-% Params:             Baseline parameter structure.
-% theta:              Numeric vector of K candidate parameter values.
-% InternalParamNames: String vector of K field names in the same order as theta.
+% Params:               Baseline parameter structure.
+% theta:                Numeric vector of K candidate parameter values.
+% internal_param_names: String vector of K field names in the same order as theta.
 %
 % OUTPUTS:
-% ParamsLocal: Copy of Params with field InternalParamNames(i) set to theta(i)
-%              for each i. All other fields retain their baseline values.
+% ParamsLocal: Copy of Params with theta(i) assigned to each field named by
+%              internal_param_names(i). Other fields keep their baseline values.
 
-if numel(theta) ~= numel(InternalParamNames)
+if numel(theta) ~= numel(internal_param_names)
     error('Expected one value per parameter.')
 end
 
 ParamsLocal = Params;
 for i = 1:numel(theta)
-    name = InternalParamNames(i);
+    name = internal_param_names(i);
     ParamsLocal.(name) = theta(i);
 end
 

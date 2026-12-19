@@ -7,9 +7,9 @@
 %
 % OUTPUTS:
 % The workspace contains the solution from solve_model, the scalar objective
-% Q, the target fit table Fit and ParameterReport. With saveResults enabled,
+% Q and the tables fit_table and parameter_report. With save_results enabled,
 % the script writes solution.mat and CSV tables under results. Enabling
-% plotResults as well saves the search effort figure.
+% plot_results as well saves the search effort figure.
 
 clear,clc,close all
 
@@ -18,9 +18,9 @@ root = fileparts(pwd);
 addpath(fullfile(root,'external'))
 addpath(genpath(fullfile(fileparts(root),'VFIToolkit-matlab')))
 
-calibrate   = false;    % true to fit the internal parameters
-plotResults = true;
-saveResults = true;
+calibrate    = false;    % true to fit the internal parameters
+plot_results = true;
+save_results = true;
 
 %% 1. External parameters, prices and normalization
 Params.beta    = 0.96^(1/12);       % discount factor
@@ -44,7 +44,7 @@ internal = {
 Calibration.Internal = cell2table(internal, ...
     'VariableNames', {'Name','Initial','Lower','Upper'});
 
-InternalParamNames = Calibration.Internal.Name;
+internal_param_names = Calibration.Internal.Name;
 theta0 = Calibration.Internal.Initial;
 lb     = Calibration.Internal.Lower;
 ub     = Calibration.Internal.Upper;
@@ -60,7 +60,7 @@ targets = {
 Calibration.Targets = cell2table(targets, ...
     'VariableNames', {'Name','Target','Weight'});
 
-targetNames      = cellstr(Calibration.Targets.Name);
+target_names     = cellstr(Calibration.Targets.Name);
 data_moments_vec = Calibration.Targets.Target;
 weights_vec      = Calibration.Targets.Weight;
 
@@ -68,7 +68,7 @@ weights_vec      = Calibration.Targets.Weight;
 if ~all(lb <= theta0 & theta0 <= ub)
     error('Initial guesses must lie within bounds.')
 end
-if numel(unique(InternalParamNames)) ~= numel(theta0)
+if numel(unique(internal_param_names)) ~= numel(theta0)
     error('Duplicate internal parameter.')
 end
 if ~all(weights_vec >= 0) || ~any(weights_vec > 0)
@@ -115,53 +115,53 @@ Calibration.Optimizer.TolFun = 1e-8;
 
 %% 5. Solve once at the initial guesses
 theta = theta0;
-Params = update_params(Params,theta,InternalParamNames);
-[ModelMoments,V,Policy,StationaryDist,Diagnostics] = solve_model(Params,Grids,Options);
-[Q,Fit] = compute_distance(ModelMoments,targetNames,data_moments_vec,weights_vec);
+Params = update_params(Params,theta,internal_param_names);
+[ModelMoments,V,Policy,stationary_dist,Diagnostics] = solve_model(Params,Grids,Options);
+[Q,fit_table] = compute_distance(ModelMoments,target_names,data_moments_vec,weights_vec);
 
 %% 6. Optional internal calibration
 exitflag = [];
 if calibrate
-    disp('Initial fit'); disp(Fit)
+    disp('Initial fit'); disp(fit_table)
     if ~isfinite(Q)
         error('Check the initial fit and the mass of each targeted group.')
     end
     objective = @(x) objective_function(x,Params,Grids,Options,Calibration);
-    [theta,Qmin,exitflag] = fminsearchbnd(objective,theta0,lb,ub,Calibration.Optimizer);
-    fprintf('Optimizer exit flag = %d, objective = %.6g\n',exitflag,Qmin)
+    [theta,q_min,exitflag] = fminsearchbnd(objective,theta0,lb,ub,Calibration.Optimizer);
+    fprintf('Optimizer exit flag = %d, objective = %.6g\n',exitflag,q_min)
     if exitflag <= 0
         warning('The optimizer did not converge. The results below are provisional.')
     end
 
     % Recover the policies and distribution at the returned parameter vector.
-    Params = update_params(Params,theta,InternalParamNames);
-    [ModelMoments,V,Policy,StationaryDist,Diagnostics] = solve_model(Params,Grids,Options);
-    [Q,Fit] = compute_distance(ModelMoments,targetNames,data_moments_vec,weights_vec);
+    Params = update_params(Params,theta,internal_param_names);
+    [ModelMoments,V,Policy,stationary_dist,Diagnostics] = solve_model(Params,Grids,Options);
+    [Q,fit_table] = compute_distance(ModelMoments,target_names,data_moments_vec,weights_vec);
 end
 
 %% 7. Report parameters, fit and numerical diagnostics
-ParameterReport = Calibration.Internal;
-ParameterReport.FinalValue = theta;
-disp(ParameterReport)
-disp(Fit)
+parameter_report = Calibration.Internal;
+parameter_report.FinalValue = theta;
+disp(parameter_report)
+disp(fit_table)
 disp(Diagnostics)
 fprintf('Q = %.6g, unemployment = %.4f, implied = %.4f\n', ...
     Q,ModelMoments.U,Diagnostics.impliedU)
 
 %% 8. Optional figure and files
 results = fullfile(root,'results');
-if plotResults
+if plot_results
     figure('Color','w')
     plot(Grids.a_grid,squeeze(Policy.h(:,1,:)),'LineWidth',1.4)
     xlabel('Assets'); ylabel('Search effort when unemployed')
     legend(compose('s = %.2f',gather(Grids.s_grid)),'Location','best')
-    if saveResults
+    if save_results
         exportgraphics(gcf,fullfile(results,'figures','search_effort.pdf'))
     end
 end
-if saveResults
-    writetable(ParameterReport,fullfile(results,'tables','parameters.csv'))
-    writetable(Fit,fullfile(results,'tables','fit.csv'))
+if save_results
+    writetable(parameter_report,fullfile(results,'tables','parameters.csv'))
+    writetable(fit_table,fullfile(results,'tables','fit.csv'))
     save(fullfile(results,'solution.mat'),'Params','Grids','Options','Calibration', ...
-        'ModelMoments','V','Policy','StationaryDist','Diagnostics','Q','Fit','ParameterReport','exitflag')
+        'ModelMoments','V','Policy','stationary_dist','Diagnostics','Q','fit_table','parameter_report','exitflag')
 end

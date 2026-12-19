@@ -1,4 +1,4 @@
-function utility = ReturnFn(h,aprime,a,employed,s,r,w,bU,sigma,kappa,eta)
+function utility = ReturnFn(h,aprime,a,employed,s,r,w,b_u,sigma,kappa,eta)
 % RETURNFN Compute monthly utility net of search costs for one state and choice.
 %
 % INPUTS:
@@ -9,7 +9,7 @@ function utility = ReturnFn(h,aprime,a,employed,s,r,w,bU,sigma,kappa,eta)
 % s:        Scalar current labor productivity in levels.
 % r:        Scalar monthly net interest rate.
 % w:        Scalar monthly wage per efficiency unit of labor.
-% bU:       Scalar monthly unemployment benefit.
+% b_u:      Scalar monthly unemployment benefit.
 % sigma:    Scalar relative risk aversion (1 gives log utility).
 % kappa:    Scalar scale parameter of the search cost.
 % eta:      Scalar exponent in the search cost kappa*h^eta/eta.
@@ -17,19 +17,19 @@ function utility = ReturnFn(h,aprime,a,employed,s,r,w,bU,sigma,kappa,eta)
 % OUTPUTS:
 % utility: Scalar period utility, or -Inf for nonpositive consumption.
 
-income = (1-employed)*bU + employed*w*s;
+income = (1-employed)*b_u + employed*w*s;
 c = (1+r)*a + income - aprime;
 
 utility = -Inf;
 if c > 0
     if sigma == 1
-        consumptionUtility = log(c);
+        consumption_utility = log(c);
     else
-        consumptionUtility = (c^(1-sigma) - 1)/(1-sigma);
+        consumption_utility = (c^(1-sigma) - 1)/(1-sigma);
     end
     % When employed, effort is costly but cannot affect job retention.
-    searchCost = kappa*h^eta/eta;
-    utility = consumptionUtility - searchCost;
+    search_cost = kappa*h^eta/eta;
+    utility = consumption_utility - search_cost;
 end
 
 end %end function

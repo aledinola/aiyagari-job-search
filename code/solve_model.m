@@ -1,4 +1,4 @@
-function [ModelMoments,V,Policy,StationaryDist,Diagnostics] = solve_model(Params,Grids,Options)
+function [ModelMoments,V,Policy,stationary_dist,Diagnostics] = solve_model(Params,Grids,Options)
 % SOLVE_MODEL Solve the household problem at fixed prices (Algorithm 2).
 %
 % INPUTS:
@@ -7,13 +7,13 @@ function [ModelMoments,V,Policy,StationaryDist,Diagnostics] = solve_model(Params
 % Options: Structure of solver, distribution and diagnostic settings from main.
 %
 % OUTPUTS:
-% ModelMoments:   Structure of scalar stationary means, flows and conditional
-%                 rates. A conditional rate is undefined for an empty group.
-% V:              [n_a,2,n_s] optimal value by assets, employment and productivity.
-% Policy:         Structure with Toolkit indices and [n_a,2,n_s] arrays for
-%                 effort h, next month's assets aprime and consumption c.
-% StationaryDist: [n_a,2,n_s] stationary probability mass in the same order as V.
-% Diagnostics:    Structure of numerical checks returned by check_solution.
+% ModelMoments:    Structure of scalar stationary means, flows and conditional
+%                  rates. A conditional rate is undefined for an empty group.
+% V:               [n_a,2,n_s] optimal value by assets, employment and productivity.
+% Policy:          Structure with Toolkit indices and [n_a,2,n_s] arrays for
+%                  effort h, next month's assets aprime and consumption c.
+% stationary_dist: [n_a,2,n_s] stationary probability mass in the same order as V.
+% Diagnostics:     Structure of numerical checks returned by check_solution.
 %
 % Employment index 1 is unemployed and 2 is employed. Requesting only
 % ModelMoments skips conversion of policy indices to levels and diagnostics.
@@ -33,11 +33,11 @@ n_s = Grids.n_s;
 delta = Params.delta;
 pi_semiz = zeros(2,2,n_h);
 
-for ih = 1:n_h
-    h = h_grid(ih);
+for i_h = 1:n_h
+    h = h_grid(i_h);
     p = 1 - exp(-Params.lambda*h);
-    pi_semiz(:,:,ih) = [1-p,   p;
-                        delta, 1-delta];
+    pi_semiz(:,:,i_h) = [1-p,   p;
+                         delta, 1-delta];
 end
 
 %% 3. Solve the Bellman equation
@@ -46,13 +46,13 @@ vfoptions.n_semiz = 2;
 vfoptions.semiz_grid = Grids.semiz_grid;
 vfoptions.pi_semiz = pi_semiz;
 
-DiscountFactorParamNames = {'beta'};
-% The Toolkit infers the parameter names from the arguments after s.
-ReturnFnHandle = @(h,aprime,a,employed,s,r,w,bU,sigma,kappa,eta) ...
+discount_factor_param_names = {'beta'};
+% The Toolkit matches arguments after s to Params fields by name, including bU.
+return_fn_handle = @(h,aprime,a,employed,s,r,w,bU,sigma,kappa,eta) ...
     ReturnFn(h,aprime,a,employed,s,r,w,bU,sigma,kappa,eta);
 
-[V,PolicyIndexes] = ValueFnIter_InfHorz(n_h,n_a,n_s,h_grid,a_grid,s_grid,pi_s, ...
-    ReturnFnHandle,Params,DiscountFactorParamNames,[],vfoptions);
+[V,policy_indexes] = ValueFnIter_InfHorz(n_h,n_a,n_s,h_grid,a_grid,s_grid,pi_s, ...
+    return_fn_handle,Params,discount_factor_param_names,[],vfoptions);
 
 %% 4. Compute the stationary distribution under the optimal policies
 simoptions = Options.simoptions;
@@ -65,7 +65,7 @@ simoptions.d_grid = h_grid;
 simoptions.gridinterplayer = vfoptions.gridinterplayer;
 simoptions.ngridinterp     = vfoptions.ngridinterp;
 
-StationaryDist = StationaryDist_InfHorz(PolicyIndexes,n_h,n_a,n_s,pi_s,simoptions,Params);
+stationary_dist = StationaryDist_InfHorz(policy_indexes,n_h,n_a,n_s,pi_s,simoptions,Params);
 
 %% 5. Define the outcomes to aggregate in the VFI Toolkit
 % The first five arguments are effort, next assets, assets, employment and productivity.
@@ -85,7 +85,7 @@ FnsToEvaluate.search = @(h,ap,a,e,s) (1-e)*h;
 FnsToEvaluate.consumption = @(h,ap,a,e,s,r,w,bU) (1+r)*a + (1-e)*bU + e*w*s - ap;
 
 %% 6. Aggregate the outcomes and compute conditional rates
-AggVars = EvalFnOnAgentDist_AggVars_InfHorz(StationaryDist,PolicyIndexes, ...
+AggVars = EvalFnOnAgentDist_AggVars_InfHorz(stationary_dist,policy_indexes, ...
     FnsToEvaluate,Params,[],n_h,n_a,n_s,h_grid,a_grid,s_grid,simoptions);
 
 names = fieldnames(FnsToEvaluate);
@@ -104,27 +104,27 @@ ModelMoments.meanSearchU = ModelMoments.search / ModelMoments.U;
 %% 7. Return policies in levels and check the initial and final solutions
 if nargout > 1
     % Convert indices to levels with or without interpolation.
-    PolicyValues = PolicyInd2Val_InfHorz(PolicyIndexes,n_h,n_a,n_s,h_grid,a_grid,vfoptions);
-    PolicyValues = gather(PolicyValues);
+    policy_values = PolicyInd2Val_InfHorz(policy_indexes,n_h,n_a,n_s,h_grid,a_grid,vfoptions);
+    policy_values = gather(policy_values);
 
     V = gather(V);
-    StationaryDist = gather(StationaryDist);
-    Policy.indices = gather(PolicyIndexes);
-    Policy.h = squeeze(PolicyValues(1,:,:,:));
-    Policy.aprime = squeeze(PolicyValues(2,:,:,:));
+    stationary_dist = gather(stationary_dist);
+    Policy.indices = gather(policy_indexes);
+    Policy.h = squeeze(policy_values(1,:,:,:));
+    Policy.aprime = squeeze(policy_values(2,:,:,:));
 
     % Consumption for unemployed (1) and employed (2) workers.
     s_grid = gather(s_grid);
     Policy.c = zeros(n_a,2,n_s);
-    assetsWithInterest = (1 + Params.r) * a_grid;
+    assets_with_interest = (1 + Params.r) * a_grid;
 
     for i_s = 1:n_s
         s = s_grid(i_s);
-        Policy.c(:,1,i_s) = assetsWithInterest + Params.bU  - Policy.aprime(:,1,i_s);
-        Policy.c(:,2,i_s) = assetsWithInterest + Params.w*s - Policy.aprime(:,2,i_s);
+        Policy.c(:,1,i_s) = assets_with_interest + Params.bU  - Policy.aprime(:,1,i_s);
+        Policy.c(:,2,i_s) = assets_with_interest + Params.w*s - Policy.aprime(:,2,i_s);
     end
 
-    Diagnostics = check_solution(Params,Grids,Options,ModelMoments,V,Policy,StationaryDist);
+    Diagnostics = check_solution(Params,Grids,Options,ModelMoments,V,Policy,stationary_dist);
 end
 
 end %end function

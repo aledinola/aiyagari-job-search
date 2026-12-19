@@ -17,22 +17,22 @@ function Diagnostics = check_solution(Params,Grids,Options,ModelMoments,V,Policy
 
 U = ModelMoments.U;
 E = ModelMoments.E;
-pUE = ModelMoments.pUE;
+p_ue = ModelMoments.pUE;
 
 % Probability mass and stationary labor market flows
 Diagnostics.mass = sum(mu(:));
 Diagnostics.stockError = abs(E + U - 1);
 Diagnostics.separationError = abs(ModelMoments.pEU - Params.delta);
-Diagnostics.flowError = abs(Params.delta*E - pUE*U);
-Diagnostics.impliedU = Params.delta / (Params.delta + pUE);
+Diagnostics.flowError = abs(Params.delta*E - p_ue*U);
+Diagnostics.impliedU = Params.delta / (Params.delta + p_ue);
 Diagnostics.unemploymentError = abs(U - Diagnostics.impliedU);
 
 % Feasibility, optimal search when employed and grid boundaries
 Diagnostics.minConsumption = min(Policy.c(:));
 Diagnostics.maxEmployedEffort = max(Policy.h(:,2,:),[],'all');
 Diagnostics.massAtAssetMax = sum(mu(end,:,:),'all');
-atMaxEffort = (Policy.h(:,1,:) == Grids.h_max);
-Diagnostics.shareAtEffortMax = sum(mu(:,1,:).*atMaxEffort,'all') / U;
+at_max_effort = (Policy.h(:,1,:) == Grids.h_max);
+Diagnostics.shareAtEffortMax = sum(mu(:,1,:).*at_max_effort,'all') / U;
 
 tol = Options.checkTolerance;
 assert(all(isfinite(V(:))) && all(isfinite(mu(:))) && min(mu(:)) >= -tol)

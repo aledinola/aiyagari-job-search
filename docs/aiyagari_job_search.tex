@@ -534,7 +534,7 @@ The first column of each table contains a unique field name in \texttt{Params} o
 \For{each internal parameter}
   \State Append its name, initial guess, lower bound and upper bound to the parameter table.
 \EndFor
-\State Read the four columns in row order to obtain \texttt{InternalParamNames}, $\theta_0$, $\underline{\theta}$ and $\overline{\theta}$.
+\State Read the four columns in row order to obtain \texttt{internal\_param\_names}, $\theta_0$, $\underline{\theta}$ and $\overline{\theta}$.
 \For{each targeted moment}
   \State Append a row to the moment table with its name, empirical target and weight.
 \EndFor
@@ -542,7 +542,7 @@ The first column of each table contains a unique field name in \texttt{Params} o
 \State Construct the grids for $a$, $h$, $\varepsilon$ and $s$, and the transition matrix $\Gamma_s$.
 \State Set numerical tolerances, iteration limits and optimizer options.
 \State Check names, bounds, initial values, targets and weights.
-\State Initialize \texttt{Params} with $\theta_0$ and \texttt{InternalParamNames} using Algorithm~\ref{alg:update}.
+\State Initialize \texttt{Params} with $\theta_0$ and \texttt{internal\_param\_names} using Algorithm~\ref{alg:update}.
 \State Solve the model using Algorithm~\ref{alg:solve} and check the initial solution.
 \If{internal calibration is requested}
   \State Minimize \eqref{eq:calibration-objective} within the bounds using Algorithm~\ref{alg:objective} for each evaluation.
@@ -575,7 +575,7 @@ At each evaluation, \texttt{solve\_model} constructs the $2\times 2\times N_h$ a
 \State Use the Toolkit to aggregate individual outcomes and flows under $\mu$.
 \State Compute conditional moments, including the U--E rate in \eqref{eq:aggregate-ue}.
 \State Compute the numerical diagnostics in Section~\ref{sec:checks}.
-\State \Return \texttt{ModelMoments}, $V$, \texttt{Policy}, \texttt{StationaryDist} and \texttt{Diagnostics}.
+\State \Return \texttt{ModelMoments}, $V$, \texttt{Policy}, \texttt{stationary\_dist} and \texttt{Diagnostics}.
 \end{algorithmic}
 \end{algorithm}
 
@@ -590,11 +590,11 @@ Algorithm~\ref{alg:update} maps the entries of $\theta$ to the fields listed in 
 \caption{Update the parameter structure}\label{alg:update}
 \small
 \begin{algorithmic}[1]
-\Statex \textbf{Inputs}\quad Baseline \texttt{Params}, candidate vector $\theta$ and \texttt{InternalParamNames}.
+\Statex \textbf{Inputs}\quad Baseline \texttt{Params}, candidate vector $\theta$ and \texttt{internal\_param\_names}.
 \State Copy \texttt{Params} into \texttt{ParamsLocal}.
-\State Check that $\theta$ has one entry for each name in \texttt{InternalParamNames}.
+\State Check that $\theta$ has one entry for each name in \texttt{internal\_param\_names}.
 \For{each parameter $i=1,\ldots,N_\theta$}
-  \State Assign $\theta_i$ to the field of \texttt{ParamsLocal} named by entry $i$ of \texttt{InternalParamNames}.
+  \State Assign $\theta_i$ to the field of \texttt{ParamsLocal} named by entry $i$ of \texttt{internal\_param\_names}.
 \EndFor
 \State \Return \texttt{ParamsLocal}.
 \end{algorithmic}
@@ -615,13 +615,13 @@ The solver returns a structure named \texttt{ModelMoments}. We pass the three co
 \caption{Compute the weighted distance between model and data moments}\label{alg:distance}
 \small
 \begin{algorithmic}[1]
-\Statex \textbf{Inputs}\quad \texttt{ModelMoments}, \texttt{targetNames}, \texttt{data\_moments\_vec} and \texttt{weights\_vec}.
+\Statex \textbf{Inputs}\quad \texttt{ModelMoments}, \texttt{target\_names}, \texttt{data\_moments\_vec} and \texttt{weights\_vec}.
 \State Check that the last three inputs each contain $N_m$ elements and that all targets are nonzero.
 \For{$j=1,\ldots,N_m$}
-  \State Copy the field of \texttt{ModelMoments} named by \texttt{targetNames}$(j)$ into \texttt{model\_moments\_vec}$(j)$.
+  \State Copy the field of \texttt{ModelMoments} named by \texttt{target\_names}$(j)$ into \texttt{model\_moments\_vec}$(j)$.
 \EndFor
 \State Compute $D$, $C$ and $Q$ using \eqref{eq:contributions}. Set $C_j=0$ for any moment with zero weight.
-\State \Return $Q$ and, if requested, the table \texttt{Fit} with one row per target.
+\State \Return $Q$ and, if requested, the table \texttt{fit\_table} with one row per target.
 \end{algorithmic}
 \end{algorithm}
 

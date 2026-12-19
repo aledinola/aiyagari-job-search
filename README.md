@@ -21,7 +21,9 @@ The default run solves once at the initial parameter vector with `calibrate = fa
 
 **Baseline results** · [Search effort by assets and productivity (PDF)](results/figures/search_effort.pdf) · [Parameters (CSV)](results/tables/parameters.csv) · [Fit (CSV)](results/tables/fit.csv)
 
-Each run with saving enabled overwrites the corresponding local files. After a calibration run, restore the baseline settings and rerun `main` before committing results. Git ignores `solution.mat`, logs and temporary results.
+With `save_results = true`, each run overwrites the local tables and `solution.mat`. Set `plot_results = true` as well to save the figure. After a calibration run, restore the baseline settings and rerun `main` before committing results. Git ignores `solution.mat`, logs and temporary results.
+
+When loading a new `solution.mat`, use `stationary_dist`, `fit_table` and `parameter_report` for the stationary distribution and the two report tables. Structure names and fields are unchanged.
 
 Set the grid bounds in Section 4 of [main.m](code/main.m). The asset grid runs from `a_min` to `a_max`, with more points near the borrowing limit. The baseline sets `a_min = 0`. A negative value allows borrowing. The effort grid is evenly spaced from `h_min` to `h_max`. Keep `h_min = 0` so employed workers can choose zero effort.
 
@@ -49,15 +51,15 @@ Start with [main.m](code/main.m). Section 1 fixes the external parameters, price
 The internal parameter table determines the order of the candidate vector, initial guesses and bounds. The target table independently pairs each model moment with its data value and weight. Pass its three columns to the distance function in the same order.
 
 ```matlab
-targetNames      = cellstr(Calibration.Targets.Name);
+target_names     = cellstr(Calibration.Targets.Name);
 data_moments_vec = Calibration.Targets.Target;
 weights_vec      = Calibration.Targets.Weight;
-[Q,Fit] = compute_distance(ModelMoments,targetNames,data_moments_vec,weights_vec);
+[Q,fit_table] = compute_distance(ModelMoments,target_names,data_moments_vec,weights_vec);
 ```
 
 `compute_distance` reads the named fields of the `ModelMoments` structure into the numeric vector `model_moments_vec`. Its entries follow the same order as `data_moments_vec` and `weights_vec`. The three vectors must have the same length. Relative deviations require nonzero data values. An empty group with positive weight gives an infinite objective.
 
-The `Fit` table and `fit.csv` show `Name`, `Target`, `Model`, `RelativeDeviation`, `Weight` and `Contribution` in that order. A relative deviation of `-0.10` means the model value is 10% below a positive target. Each contribution equals the weight times the squared relative deviation.
+`fit_table` and `fit.csv` show `Name`, `Target`, `Model`, `RelativeDeviation`, `Weight` and `Contribution` in that order. A relative deviation of `-0.10` means the model value is 10% below a positive target. Each contribution equals the weight times the squared relative deviation.
 
 **Identification.** For a given curvature $\eta$, the two scale parameters enter the model through $\kappa/\lambda^\eta$ when effort is unobserved and its units are unrestricted. When changing the normalization, check the effort grid spacing and upper bound. Keep the wealth cutoff consistent across the model and data. Once both transition rates are matched in steady state, unemployment is an implied moment.
 
@@ -92,7 +94,7 @@ After optimization, the main script solves again at the returned parameters to r
 ### Solver interface
 
 ```matlab
-[ModelMoments,V,Policy,StationaryDist,Diagnostics] = solve_model(Params,Grids,Options);
+[ModelMoments,V,Policy,stationary_dist,Diagnostics] = solve_model(Params,Grids,Options);
 ```
 
 States are ordered by assets, employment (unemployed first) and productivity. Policy contains Toolkit indices plus effort, next assets and consumption in levels. The transition array has dimensions 2 × 2 × number of effort points. The first two dimensions index current and next employment.
