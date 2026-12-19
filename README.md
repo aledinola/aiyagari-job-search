@@ -10,16 +10,18 @@ A monthly, infinite-horizon model of savings and job search without voluntary qu
 
 1. Install MATLAB with Parallel Computing Toolbox and a supported GPU. The infinite-horizon semi-exogenous solver used here requires a GPU.
 2. Install the [VFI Toolkit for MATLAB](https://github.com/vfitoolkit/VFIToolkit-matlab) separately. Use a version with the `_InfHorz` routines called in [solve_model.m](code/solve_model.m), including `PolicyInd2Val_InfHorz`. The interfaces were checked against [this revision](https://github.com/vfitoolkit/VFIToolkit-matlab/tree/262d3df22d5581f1f8ecee3d7227f67203ce6344).
-3. Add the Toolkit and its subfolders to your MATLAB path. For example, use `addpath(genpath(toolkitFolder))` with the path to your installation. The grid routine uses the Toolkit’s `discretizeAR1_Rouwenhorst` and `MarkovChainMoments`.
-4. In MATLAB, from the repository root, run
+3. Place `VFIToolkit-matlab` and `aiyagari-job-search` in the same parent folder. The main script adds the Toolkit, its subfolders and the project's `external` folder to the MATLAB path for the current session.
+4. Set MATLAB's current folder to `aiyagari-job-search/code` and run
 
 ```matlab
-run('code/main.m')
+main
 ```
 
 The default run solves once at the initial parameter vector. Inspect the numerical diagnostics before fitting any targets. Each run with saving enabled replaces the previous local output. Generated results are ignored by Git.
 
-`create_grids` keeps the asset, effort, employment and productivity grids and the productivity transition matrix on the GPU across solves. The saved `Grids` structure retains these GPU arrays. The returned value function, policies, stationary distribution and model moments are CPU arrays.
+Set the grid bounds in Section 4 of [main.m](code/main.m). The asset grid runs from `a_min` to `a_max`, with more points near the borrowing limit. The baseline sets `a_min = 0`. A negative value allows borrowing. The effort grid is evenly spaced from `h_min` to `h_max`. Keep `h_min = 0` so employed workers can choose zero effort.
+
+`create_grids` builds the asset, effort and employment grids on the CPU. The VFI Toolkit moves them to the GPU when needed. The productivity grid and transition matrix use the Toolkit's default Rouwenhorst settings. The returned value function, policies, stationary distribution and model moments are CPU arrays.
 
 ## Asset grid interpolation
 

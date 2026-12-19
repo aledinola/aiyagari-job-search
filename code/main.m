@@ -11,11 +11,12 @@
 % the script writes solution.mat and CSV tables under results. Enabling
 % plotResults as well saves the search effort figure.
 
-clear,clc,close all 
-root = fileparts(fileparts(mfilename('fullpath')));
-addpath(fullfile(root,'code'), fullfile(root,'external'))
-% Add toolkit
-%addpath(genpath('C:\Users\aledi\OneDrive\Documents\GitHub\VFIToolkit-matlab'))
+clear,clc,close all
+
+% Run from code. The VFI Toolkit and this repository share a parent folder.
+root = fileparts(pwd);
+addpath(fullfile(root,'external'))
+addpath(genpath(fullfile(fileparts(root),'VFIToolkit-matlab')))
 
 calibrate   = false;    % true to fit the internal parameters
 plotResults = true;
@@ -75,9 +76,19 @@ if ~all(weights >= 0) || ~any(weights > 0)
 end
 
 %% 4. Grids and numerical options
-Grids.n_a = 121;   Grids.a_max = 60;
-Grids.n_h = 41;    Grids.h_max = 2;
+% Assets
+Grids.n_a   = 121;
+Grids.a_min = 0;     % borrowing limit
+Grids.a_max = 60;
+
+% Search effort
+Grids.n_h   = 41;
+Grids.h_min = 0;     % employed workers must be able to choose zero effort
+Grids.h_max = 2;
+
+% Productivity
 Grids.n_s = 5;
+
 Grids = create_grids(Params,Grids);    % the productivity process is fixed here
 
 Options.vfoptions.tolerance  = 1e-8;
