@@ -51,7 +51,9 @@ weights_vec      = Calibration.Targets.Weight;
 [Q,Fit] = compute_distance(ModelMoments,targetNames,data_moments_vec,weights_vec);
 ```
 
-`compute_distance` reads the named fields of the `ModelMoments` structure into the numeric vector `model_moments_vec`. Its entries follow the same order as `data_moments_vec` and `weights_vec`. The three vectors must have the same length. Relative deviations require nonzero data values. The fit table reports the model value, relative deviation and weighted squared deviation for each target. An empty group with positive weight gives an infinite objective.
+`compute_distance` reads the named fields of the `ModelMoments` structure into the numeric vector `model_moments_vec`. Its entries follow the same order as `data_moments_vec` and `weights_vec`. The three vectors must have the same length. Relative deviations require nonzero data values. An empty group with positive weight gives an infinite objective.
+
+The `Fit` table and `fit.csv` show `Name`, `Target`, `Model`, `RelativeDeviation`, `Weight` and `Contribution` in that order. A relative deviation of `-0.10` means the model value is 10% below a positive target. Each contribution equals the weight times the squared relative deviation.
 
 **Identification.** For a given curvature $\eta$, the two scale parameters enter the model through $\kappa/\lambda^\eta$ when effort is unobserved and its units are unrestricted. When changing the normalization, check the effort grid spacing and upper bound. Keep the wealth cutoff consistent across the model and data. Once both transition rates are matched in steady state, unemployment is an implied moment.
 

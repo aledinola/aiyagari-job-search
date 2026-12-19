@@ -10,8 +10,8 @@ function [Q,Fit] = compute_distance(ModelMoments,targetNames,data_moments_vec,we
 % OUTPUTS:
 % Q:   Scalar sum of weighted squared relative deviations. An undefined
 %      moment with positive weight gives Inf. Zero weights contribute zero.
-% Fit: Optional [J,6] table with Name, Target, Weight, Model, Deviation
-%      and Contribution in target order.
+% Fit: Optional [J,6] table with Name, Target, Model, RelativeDeviation,
+%      Weight and Contribution. RelativeDeviation is (Model - Target) / Target.
 
 targetNames = string(targetNames);
 J = numel(targetNames);
@@ -32,6 +32,7 @@ data_moments_vec = data_moments_vec(:);
 weights_vec = weights_vec(:);
 deviation_vec = (model_moments_vec - data_moments_vec) ./ data_moments_vec;
 contribution_vec = weights_vec .* deviation_vec.^2;
+% Both 0*NaN and 0*Inf give NaN, so explicitly exclude zero-weight moments from Q.
 contribution_vec(weights_vec == 0) = 0;
 Q = sum(contribution_vec);
 if ~isfinite(Q)    % e.g. no unemployed workers in a targeted wealth group
@@ -39,9 +40,9 @@ if ~isfinite(Q)    % e.g. no unemployed workers in a targeted wealth group
 end
 
 if nargout > 1
-    Fit = table(targetNames(:),data_moments_vec,weights_vec,model_moments_vec, ...
-        deviation_vec,contribution_vec, ...
-        'VariableNames',{'Name','Target','Weight','Model','Deviation','Contribution'});
+    Fit = table(targetNames(:),data_moments_vec,model_moments_vec, ...
+        deviation_vec,weights_vec,contribution_vec, ...
+        'VariableNames',{'Name','Target','Model','RelativeDeviation','Weight','Contribution'});
 end
 
 end %end function
