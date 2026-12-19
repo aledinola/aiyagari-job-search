@@ -141,7 +141,7 @@ end
 
 %% 7. Report parameters, fit and numerical diagnostics
 ParameterReport = Calibration.Internal;
-ParameterReport.Value = theta;
+ParameterReport.FinalValue = theta;
 disp(ParameterReport)
 disp(Fit)
 disp(Diagnostics)
