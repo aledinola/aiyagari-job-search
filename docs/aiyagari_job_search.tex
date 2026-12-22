@@ -508,7 +508,7 @@ We calibrate $(\kappa,\beta)$ jointly to match the average monthly U--E rate and
 
 \subsection{Code structure}
 
-The same model solver can evaluate a single parameter vector, calibrate the model, investigate identification and run counterfactual experiments. The main script controls the exercise. In the first implementation, we take $r$ and $w$ as given and solve for a stationary partial equilibrium.
+We solve for a stationary partial equilibrium at given prices $r$ and $w$. The main script uses the same solver for a single evaluation and for each candidate during calibration.
 
 \begin{center}
 \small
@@ -517,7 +517,9 @@ The same model solver can evaluate a single parameter vector, calibrate the mode
 \toprule
 \textbf{Routine} & \textbf{Role}\\
 \midrule
-\texttt{main} & Set parameters, grids, calibration targets and numerical options.\\
+\texttt{main} & Specify the exercise, solve, optionally calibrate and report results.\\
+\texttt{set\_calibration} & Validate the input rows and build the parameter and target tables.\\
+\texttt{create\_grids} & Construct the grids and productivity transition matrix.\\
 \texttt{solve\_model} & Solve the household problem, obtain the distribution and compute moments.\\
 \texttt{ReturnFn} & Compute consumption and period utility for each feasible choice.\\
 \texttt{objective\_function} & Evaluate the calibration objective at a candidate vector.\\
@@ -528,7 +530,7 @@ The same model solver can evaluate a single parameter vector, calibrate the mode
 \end{tabularx}
 \end{center}
 
-The solver takes three inputs, \texttt{Params} (economic parameters), \texttt{Grids} (grids and productivity transition matrix) and \texttt{Options} (numerical settings). It computes all model moments regardless of which ones we target. The main script stores the two input tables and optimizer settings in \texttt{Calibration}.
+The solver takes \texttt{Params} (economic parameters), \texttt{Grids} (grids and productivity transitions) and \texttt{Options} (numerical settings). It computes all moments regardless of which ones we target.
 
 \subsection{Calibration inputs}
 
@@ -576,25 +578,22 @@ To estimate $\eta$ as well, we add the monthly U--E rates for wealth-poor and we
 \clearpage
 \subsection{Main script}
 
-Enter field names in single quotes, as in \texttt{'kappa'} and \texttt{'pUE'}. Both \texttt{Name} columns are cell arrays of character vectors. The remaining columns are numeric. The script preserves row order within each table, giving four vectors of length $N_\theta$ and three of length $N_m$.
+Use unique, single-quoted names in each cell array, e.g., \texttt{'kappa'} and \texttt{'pUE'}. The function \texttt{set\_calibration} preserves row order and checks names and values. Initial guesses must be finite and within bounds, targets finite and nonzero, and weights finite and nonnegative with at least one positive weight.
 
 \begin{algorithm}[H]
 \caption{Main script}\label{alg:main}
 \small
 \begin{algorithmic}[1]
-\State Select whether to calibrate, run identification exercises, plot and save results.
-\State Set external parameters, fixed prices and normalizations.
-\For{each internal parameter}
-  \State Append its name, initial value, lower bound and upper bound to \texttt{Calibration.Internal}.
-\EndFor
-\State Read \texttt{Name}, \texttt{Initial}, \texttt{Lower} and \texttt{Upper} into \texttt{internal\_param\_names}, \texttt{theta0}, \texttt{lb} and \texttt{ub}.
-\For{each targeted moment}
-  \State Append its name, empirical target and weight to \texttt{Calibration.Targets}.
-\EndFor
-\State Read \texttt{Name}, \texttt{Target} and \texttt{Weight} into \texttt{target\_names\_vec}, \texttt{data\_moments\_vec} and \texttt{weights\_vec}.
-\State Construct the grids for $a$, $h$, $\varepsilon$ and $s$, and the transition matrix $\Gamma_s$.
-\State Set numerical tolerances, iteration limits and optimizer options.
-\State Check names, bounds, initial values, targets and weights.
+\Statex \textbf{Part A. Model specification and computational settings}
+\State Choose whether to calibrate, plot and save results. Set external parameters, prices and normalizations.
+\State Enter each parameter name, initial guess and bounds in \texttt{internal}.
+\State Enter each moment name, data value and weight in \texttt{targets}.
+\State Specify grids, numerical tolerances, iteration limits and optimizer options.
+\Statex \textbf{Part B. Solution and calibration}
+\State Call \texttt{set\_calibration(internal,targets)} and add the optimizer settings to \texttt{Calibration}.
+\State Read \texttt{Calibration.Internal} into \texttt{internal\_param\_names}, \texttt{theta0}, \texttt{lb} and \texttt{ub}.
+\State Read \texttt{Calibration.Targets} into \texttt{target\_names\_vec}, \texttt{data\_moments\_vec} and \texttt{weights\_vec}.
+\State Call \texttt{create\_grids} to construct the grids for $a$, $h$, $\varepsilon$ and $s$, and the transition matrix $\Gamma_s$.
 \State Initialize \texttt{Params} with $\theta_0$ and \texttt{internal\_param\_names} using Algorithm~\ref{alg:update}.
 \State Solve the model using Algorithm~\ref{alg:solve} and check the initial solution.
 \State Evaluate the initial fit with \texttt{ModelMoments} and the three moment vectors (Algorithm~\ref{alg:distance}).
@@ -602,10 +601,11 @@ Enter field names in single quotes, as in \texttt{'kappa'} and \texttt{'pUE'}. B
   \State Minimize \eqref{eq:calibration-objective} from \texttt{theta0} with bounds \texttt{lb} and \texttt{ub}, using Algorithm~\ref{alg:objective} at each evaluation.
   \State Inspect the exit flag and record the final objective value.
   \State Insert the returned vector $\widehat{\theta}$ into \texttt{Params} using Algorithm~\ref{alg:update}.
-  \State Solve the model again at $\widehat{\theta}$ and check the solution.
+  \State Solve again at $\widehat{\theta}$, check the solution and recompute the fit.
 \EndIf
+\Statex \textbf{Part C. Results}
 \State Report parameters, model fit, individual contributions and numerical diagnostics.
-\State Run the selected identification exercises, produce figures and save results as requested.
+\State Plot search effort and save results according to the switches in Part A.
 \end{algorithmic}
 \end{algorithm}
 
@@ -633,7 +633,7 @@ At each evaluation, \texttt{solve\_model} constructs the $2\times 2\times N_h$ a
 \end{algorithmic}
 \end{algorithm}
 
-The asset, effort and employment grids stay fixed during calibration. We also hold the productivity grid and $\Gamma_s$ fixed as long as $\rho_s$ and $\sigma_s$ remain externally calibrated. When comparing normalizations, we check sensitivity to the spacing and upper bound of the effort grid, as discussed in Section~\ref{sec:identification}.
+With $\rho_s$ and $\sigma_s$ fixed, all grids and $\Gamma_s$ remain constant during calibration. When comparing normalizations, we check the effort grid spacing and upper bound (Section~\ref{sec:identification}).
 
 \clearpage
 \subsection{Updating internal parameters}

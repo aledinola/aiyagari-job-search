@@ -2,8 +2,8 @@
 % Monthly model at fixed prices. All numerical inputs are illustrative.
 %
 % INPUTS:
-% Set the run switches below and edit parameters, calibration tables, grids
-% and numerical options in Sections 1-4. The script takes no arguments.
+% Edit the switches, parameters, calibration rows, grids and numerical
+% settings in Part A (Sections 1-6). The script takes no arguments.
 %
 % OUTPUTS:
 % The workspace contains the solution from solve_model, the scalar objective
@@ -11,6 +11,11 @@
 % the script writes solution.mat and CSV tables under results. Enabling
 % plot_results as well saves the search effort figure.
 
+%% ================================================================
+%  PART A. MODEL SPECIFICATION AND COMPUTATIONAL SETTINGS
+%  ================================================================
+
+%% 1. Initialization and switches
 clear,clc,close all
 
 % Run from code. The VFI Toolkit and this repository share a parent folder.
@@ -22,7 +27,7 @@ calibrate    = false;    % true to fit the internal parameters
 plot_results = true;
 save_results = true;
 
-%% 1. External parameters, prices and normalization
+%% 2. External parameters and normalization
 Params.beta    = 0.96^(1/12);       % discount factor
 Params.sigma   = 2;                 % relative risk aversion
 Params.r       = 1.02^(1/12) - 1;   % net interest rate
@@ -34,22 +39,17 @@ Params.sigma_s = 0.05;              % innovation standard deviation
 Params.lambda  = 1;                 % units of search effort
 Params.eta     = 2;                 % remove this line to estimate eta below
 
-%% 2. Internal parameters (Table 4). Row i corresponds to theta(i).
+%% 3. Internal parameters
+% Row i corresponds to theta(i).
 % Use -Inf or Inf for an unrestricted bound.
 internal = {
     % Name       Initial     Lower     Upper
     'kappa'        1.00       1e-6       Inf
     % 'eta'        2.00       1.01      5.00
     };
-Calibration.Internal = cell2table(internal, ...
-    'VariableNames', {'Name','Initial','Lower','Upper'});
 
-internal_param_names = Calibration.Internal.Name;
-theta0               = Calibration.Internal.Initial;
-lb                   = Calibration.Internal.Lower;
-ub                   = Calibration.Internal.Upper;
-
-%% 3. Targeted moments (Table 5). Each name is a field of ModelMoments.
+%% 4. Calibration targets
+% Each name is a field of ModelMoments.
 Params.wealthCut = 1;    % wealth-poor if current assets do not exceed this value
 targets = {
     % Name           Target    Weight
@@ -57,25 +57,8 @@ targets = {
     % 'pUEpoor'       0.40      0.50
     % 'pUErich'       0.20      0.50
     };
-Calibration.Targets = cell2table(targets, ...
-    'VariableNames', {'Name','Target','Weight'});
 
-target_names_vec = Calibration.Targets.Name;
-data_moments_vec = Calibration.Targets.Target;
-weights_vec      = Calibration.Targets.Weight;
-
-% Check the two tables once before solving.
-if ~all(lb <= theta0 & theta0 <= ub)
-    error('Initial guesses must lie within bounds.')
-end
-if numel(unique(internal_param_names)) ~= numel(theta0)
-    error('Duplicate internal parameter.')
-end
-if ~all(weights_vec >= 0) || ~any(weights_vec > 0)
-    error('Use nonnegative weights, at least one positive.')
-end
-
-%% 4. Grids and numerical options
+%% 5. Grid specifications
 % Assets
 Grids.n_a   = 121;
 Grids.a_min = 0;     % borrowing limit
@@ -89,8 +72,7 @@ Grids.h_max = 2;
 % Productivity
 Grids.n_s = 5;
 
-Grids = create_grids(Params,Grids);    % the productivity process is fixed here
-
+%% 6. Numerical and optimization options
 Options.vfoptions.tolerance  = 1e-8;
 Options.vfoptions.maxiter    = 10000;
 
@@ -106,23 +88,45 @@ Options.simoptions.tolerance = 1e-11;
 Options.simoptions.maxit     = 100000;
 Options.checkTolerance       = 1e-6;
 Options.boundaryTolerance    = 1e-3;
-Calibration.Optimizer = optimset('fminsearch');
-Calibration.Optimizer.Display = 'iter';
-Calibration.Optimizer.MaxIter = 150;
-Calibration.Optimizer.MaxFunEvals = 300;
-Calibration.Optimizer.TolX = 1e-4;
-Calibration.Optimizer.TolFun = 1e-8;
 
-%% 5. Solve once at the initial guesses
+optimizer_options = optimset('fminsearch');
+optimizer_options.Display     = 'iter';
+optimizer_options.MaxIter     = 150;
+optimizer_options.MaxFunEvals = 300;
+optimizer_options.TolX        = 1e-4;
+optimizer_options.TolFun      = 1e-8;
+
+%% ================================================================
+%  PART B. SOLUTION AND CALIBRATION
+%  ================================================================
+
+%% 7. Prepare calibration inputs
+Calibration = set_calibration(internal,targets);
+Calibration.Optimizer = optimizer_options;
+
+internal_param_names = Calibration.Internal.Name;
+theta0               = Calibration.Internal.Initial;
+lb                   = Calibration.Internal.Lower;
+ub                   = Calibration.Internal.Upper;
+
+target_names_vec = Calibration.Targets.Name;
+data_moments_vec = Calibration.Targets.Target;
+weights_vec      = Calibration.Targets.Weight;
+
+%% 8. Construct grids
+Grids = create_grids(Params,Grids);    % the productivity process is fixed here
+
+%% 9. Solve at initial parameter values
 theta = theta0;
 Params = update_params(Params,theta,internal_param_names);
 [ModelMoments,V,Policy,stationary_dist,Diagnostics] = solve_model(Params,Grids,Options);
 [Q,fit_table] = compute_distance(ModelMoments,target_names_vec,data_moments_vec,weights_vec);
 
-%% 6. Optional internal calibration
+%% 10. Optional calibration
 exitflag = [];
 if calibrate
-    disp('Initial fit'); disp(fit_table)
+    disp('Initial fit')
+    disp(fit_table)
     if ~isfinite(Q)
         error('Check the initial fit and the mass of each targeted group.')
     end
@@ -139,7 +143,11 @@ if calibrate
     [Q,fit_table] = compute_distance(ModelMoments,target_names_vec,data_moments_vec,weights_vec);
 end
 
-%% 7. Report parameters, fit and numerical diagnostics
+%% ================================================================
+%  PART C. RESULTS
+%  ================================================================
+
+%% 11. Display parameters, moments and diagnostics
 parameter_report = Calibration.Internal;
 parameter_report.FinalValue = theta;
 disp(parameter_report)
@@ -148,18 +156,21 @@ disp(Diagnostics)
 fprintf('Q = %.6g, unemployment = %.4f, implied = %.4f\n', ...
     Q,ModelMoments.U,Diagnostics.impliedU)
 
-%% 8. Optional figure and files
-results = fullfile(root,'results');
+%% 12. Generate figures
 if plot_results
-    figure('Color','w')
+    effort_figure = figure('Color','w');
     plot(Grids.a_grid,squeeze(Policy.h(:,1,:)),'LineWidth',1.4)
-    xlabel('Assets'); ylabel('Search effort when unemployed')
+    xlabel('Assets')
+    ylabel('Search effort when unemployed')
     legend(compose('s = %.2f',gather(Grids.s_grid)),'Location','best')
-    if save_results
-        exportgraphics(gcf,fullfile(results,'figures','search_effort.pdf'))
-    end
 end
+
+%% 13. Save results
+results = fullfile(root,'results');
 if save_results
+    if plot_results
+        exportgraphics(effort_figure,fullfile(results,'figures','search_effort.pdf'))
+    end
     writetable(parameter_report,fullfile(results,'tables','parameters.csv'))
     writetable(fit_table,fullfile(results,'tables','fit.csv'))
     save(fullfile(results,'solution.mat'),'Params','Grids','Options','Calibration', ...

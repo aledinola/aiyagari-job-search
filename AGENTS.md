@@ -32,12 +32,12 @@ Read README.md and the relevant sections of docs/aiyagari_job_search.tex before 
 
 ## Extending the calibration
 
-Start with the two tables in [main.m](code/main.m). Keep the rows easy to read and edit. Derive vector lengths and ordering from the tables. Avoid parameter-specific switches, hard-coded indices and one-to-one pairings between parameters and moments.
+Edit the `internal` and `targets` cell arrays in Part A of [main.m](code/main.m). In Part B, [set_calibration.m](code/set_calibration.m) validates the rows and builds `Calibration.Internal` and `Calibration.Targets`. Keep the rows easy to read and edit. Derive vector lengths and ordering from the tables. Avoid parameter-specific switches, hard-coded indices and one-to-one pairings between parameters and moments.
 
 | Requested change | Where to edit |
 | --- | --- |
-| Estimate an existing parameter or change its initial guess or bounds | `main.m`, Sections 1–2 |
-| Target an existing model moment or change a data value or weight | `main.m`, Section 3 |
+| Estimate an existing parameter or change its initial guess or bounds | `main.m`, Sections 2–3 |
+| Target an existing model moment or change a data value or weight | `main.m`, Section 4 |
 | Compute a new untargeted moment or revise a moment definition | `solve_model.m`, Sections 5–6 |
 | Add a new model moment and target it | `solve_model.m`, then `main.m` |
 | Change the distance metric | `compute_distance.m` |
@@ -46,7 +46,7 @@ Keep `update_params.m`, `objective_function.m` and `compute_distance.m` generic.
 
 ### Internal parameters
 
-- Use `Calibration.Internal` as the sole list of estimated parameters. Remove the fixed assignment from Section 1 and add one row to `internal` with the exact `Params` field name, initial guess, lower bound and upper bound. Use `-Inf` or `Inf` for an unrestricted side. For example, to estimate `eta`, remove `Params.eta = 2` and uncomment its row.
+- Use `Calibration.Internal` as the sole list of estimated parameters. Remove the fixed assignment from Section 2 and add one row to `internal` with the exact `Params` field name, initial guess, lower bound and upper bound. Use `-Inf` or `Inf` for an unrestricted side. For example, to estimate `eta`, remove `Params.eta = 2` and uncomment its row.
 - Trace how the parameter enters the model. Recompute any dependent quantities for each candidate. For example, `lambda` and `delta` already enter `pi_semiz` inside the solver. Estimating `rho_s` or `sigma_s` also requires initializing the parameter before grid construction and rebuilding the productivity grid and transition matrix for each candidate. Keep unrelated grids fixed.
 
 ### Data targets and model moments

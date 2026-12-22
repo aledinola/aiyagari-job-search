@@ -3,8 +3,8 @@ function ParamsLocal = update_params(Params,theta,internal_param_names)
 %
 % INPUTS:
 % Params:               Baseline parameter structure.
-% theta:                Numeric vector of K candidate parameter values.
-% internal_param_names: [K,1] cell array of character vectors in theta order.
+% theta:                Numeric vector of n_internal_params candidate parameter values.
+% internal_param_names: [n_internal_params,1] cell array of character vectors in theta order.
 %
 % OUTPUTS:
 % ParamsLocal: Copy of Params with theta(i) assigned to each field named by

@@ -3,18 +3,18 @@ function [Q,fit_table] = compute_distance(ModelMoments,target_names_vec,data_mom
 %
 % INPUTS:
 % ModelMoments:     Structure of scalar moments returned by solve_model.
-% target_names_vec: [J,1] cell array of character vectors naming ModelMoments fields.
-% data_moments_vec: Numeric vector of J nonzero empirical values in target order.
-% weights_vec:      Numeric vector of J nonnegative weights in target order.
+% target_names_vec: [n_mom,1] cell array of character vectors naming ModelMoments fields.
+% data_moments_vec: Numeric vector of n_mom nonzero empirical values in target order.
+% weights_vec:      Numeric vector of n_mom nonnegative weights in target order.
 %
 % OUTPUTS:
 % Q:         Scalar sum of weighted squared relative deviations. An undefined
 %            moment with positive weight gives Inf. Zero weights contribute zero.
-% fit_table: Optional [J,6] table with Name, Target, Model, RelativeDeviation,
+% fit_table: Optional [n_mom,6] table with Name, Target, Model, RelativeDeviation,
 %            Weight and Contribution. RelativeDeviation is (Model - Target) / Target.
 
-J = numel(target_names_vec);
-if numel(data_moments_vec) ~= J || numel(weights_vec) ~= J
+n_mom = numel(target_names_vec);
+if numel(data_moments_vec) ~= n_mom || numel(weights_vec) ~= n_mom
     error('target_names_vec, data_moments_vec and weights_vec must have the same number of elements.')
 end
 if any(data_moments_vec(:) == 0)
@@ -22,8 +22,8 @@ if any(data_moments_vec(:) == 0)
 end
 
 % Extract the targeted fields of ModelMoments into a numeric column vector.
-model_moments_vec = zeros(J,1);
-for j = 1:J
+model_moments_vec = zeros(n_mom,1);
+for j = 1:n_mom
     name = target_names_vec{j};
     model_moments_vec(j) = ModelMoments.(name);
 end

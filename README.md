@@ -25,13 +25,13 @@ With `save_results = true`, each run overwrites the local tables and `solution.m
 
 When loading a new `solution.mat`, use `stationary_dist`, `fit_table` and `parameter_report` for the stationary distribution and the two report tables. Structure names and fields are unchanged.
 
-Set the grid bounds in Section 4 of [main.m](code/main.m). The asset grid runs from `a_min` to `a_max`, with more points near the borrowing limit. The baseline sets `a_min = 0`. A negative value allows borrowing. The effort grid is evenly spaced from `h_min` to `h_max`. Keep `h_min = 0` so employed workers can choose zero effort.
+Set the grid bounds in Section 5 of [main.m](code/main.m). The asset grid runs from `a_min` to `a_max`, with more points near the borrowing limit. The baseline sets `a_min = 0`. A negative value allows borrowing. The effort grid is evenly spaced from `h_min` to `h_max`. Keep `h_min = 0` so employed workers can choose zero effort.
 
 `create_grids` builds the asset, effort and employment grids on the CPU. The VFI Toolkit moves them to the GPU when needed. The productivity grid and transition matrix use the Toolkit's default Rouwenhorst settings. The returned value function, policies, stationary distribution and model moments are CPU arrays.
 
 ## Asset grid interpolation
 
-Set `Options.vfoptions.gridinterplayer` in Section 4 of [main.m](code/main.m) to 1 (on) or 0 (off, the default). When enabled, `Options.vfoptions.ngridinterp` adds 20 equally spaced choices for next-period assets between each pair of adjacent asset points. This gives 2,521 possible savings choices over the full grid. Current assets and the stationary distribution still use 121 asset points. The effort grid is unchanged.
+Set `Options.vfoptions.gridinterplayer` in Section 6 of [main.m](code/main.m) to 1 (on) or 0 (off, the default). When enabled, `Options.vfoptions.ngridinterp` adds 20 equally spaced choices for next-period assets between each pair of adjacent asset points. This gives 2,521 possible savings choices over the full grid. Current assets and the stationary distribution still use 121 asset points. The effort grid is unchanged.
 
 **Check sensitivity to `maxaprimediff` before interpreting the calibration.** The [infinite-horizon solver](https://github.com/vfitoolkit/VFIToolkit-matlab/blob/262d3df22d5581f1f8ecee3d7227f67203ce6344/ValueFnIter/InfHorz/ValueFnIter_InfHorz.m#L97-L120) searches a window around the coarse-grid optimum. The Toolkit warns that the default window does not guarantee global convergence.
 
@@ -39,7 +39,7 @@ For the current 121-point grid, first solve at fixed parameters with the default
 
 ## Calibration and identification
 
-Start with [main.m](code/main.m). Section 1 fixes the external parameters, prices and search normalization. Sections 2 and 3 reproduce Tables 4 and 5 of the note. Edit the rows directly. The baseline leaves the additional rows commented out.
+Edit Part A of [main.m](code/main.m). Section 1 sets the switches and Section 2 fixes external parameters, prices and the search normalization. Edit the `internal` and `targets` cell arrays in Sections 3 and 4. The additional rows are commented out. Sections 5 and 6 set the grids and numerical options.
 
 | Exercise | Changes in main.m |
 | --- | --- |
@@ -48,12 +48,18 @@ Start with [main.m](code/main.m). Section 1 fixes the external parameters, price
 | Estimate curvature too | Keep calibration on. Remove the fixed `Params.eta` line and uncomment the `eta`, `pUEpoor` and `pUErich` rows. |
 | Change the normalization | In the baseline, replace `Params.lambda = 1` with `Params.kappa = 1` and change the internal parameter name from `'kappa'` to `'lambda'`. |
 
-The internal parameter table determines the order of the candidate vector, initial guesses and bounds. The target table independently pairs each model moment with its data value and weight. Pass its three columns to the distance function in the same order.
+In Part B, Section 7 calls [set_calibration](code/set_calibration.m) to validate the rows and build `Calibration.Internal` and `Calibration.Targets`. The script adds the optimizer settings and extracts the columns as vectors. The internal parameter table determines the order of the candidate vector, initial guesses and bounds. The target table independently pairs each model moment with its data value and weight. Pass its three columns to the distance function in the same order.
 
-Use single quotes for names in both tables, such as `'kappa'` and `'pUE'`. Each `Name` column is a cell array of character vectors. Use `internal_param_names{i}` and `target_names_vec{j}` to retrieve individual field names.
+Use single quotes for names in both cell arrays, such as `'kappa'` and `'pUE'`. Each `Name` column is a cell array of character vectors. Use `internal_param_names{i}` and `target_names_vec{j}` to retrieve individual field names.
 
 ```matlab
+Calibration = set_calibration(internal,targets);
+Calibration.Optimizer = optimizer_options;
+
 internal_param_names = Calibration.Internal.Name;
+theta0               = Calibration.Internal.Initial;
+lb                   = Calibration.Internal.Lower;
+ub                   = Calibration.Internal.Upper;
 
 target_names_vec = Calibration.Targets.Name;
 data_moments_vec = Calibration.Targets.Target;
@@ -77,13 +83,14 @@ weights_vec      = Calibration.Targets.Weight;
 2. [solve_model](code/solve_model.m) returns the model moments at that candidate (Algorithm 2).
 3. [compute_distance](code/compute_distance.m) compares these moments with the targeted data and returns the scalar objective (Algorithm 4).
 
-After optimization, the main script solves again at the returned parameters to recover the policies, distribution and diagnostics.
+After optimization, the main script solves again at the returned parameters to recover the policies, distribution and diagnostics. Part C reports the results from the last solve and handles plotting and saving.
 
 ## Project layout
 
 | Path | Role |
 | --- | --- |
 | [code/main.m](code/main.m) | Configure the exercise, solve, calibrate and report |
+| [code/set_calibration.m](code/set_calibration.m) | Validate the rows and build the internal parameter and target tables |
 | [code/create_grids.m](code/create_grids.m) | Asset and effort grids, employment states and Rouwenhorst productivity chain |
 | [code/solve_model.m](code/solve_model.m) | Toolkit value function iteration, stationary distribution and moment aggregation |
 | [code/ReturnFn.m](code/ReturnFn.m) | Consumption utility and cost of effort |
