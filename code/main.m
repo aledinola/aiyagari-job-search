@@ -38,29 +38,29 @@ Params.eta     = 2;                 % remove this line to estimate eta below
 % Use -Inf or Inf for an unrestricted bound.
 internal = {
     % Name       Initial     Lower     Upper
-    "kappa"        1.00       1e-6       Inf
-    % "eta"        2.00       1.01      5.00
-};
+    'kappa'        1.00       1e-6       Inf
+    % 'eta'        2.00       1.01      5.00
+    };
 Calibration.Internal = cell2table(internal, ...
     'VariableNames', {'Name','Initial','Lower','Upper'});
 
 internal_param_names = Calibration.Internal.Name;
-theta0 = Calibration.Internal.Initial;
-lb     = Calibration.Internal.Lower;
-ub     = Calibration.Internal.Upper;
+theta0               = Calibration.Internal.Initial;
+lb                   = Calibration.Internal.Lower;
+ub                   = Calibration.Internal.Upper;
 
 %% 3. Targeted moments (Table 5). Each name is a field of ModelMoments.
 Params.wealthCut = 1;    % wealth-poor if current assets do not exceed this value
 targets = {
     % Name           Target    Weight
-    "pUE"             0.30      1.00
-    % "pUEpoor"       0.40      0.50
-    % "pUErich"       0.20      0.50
-};
+    'pUE'             0.30      1.00
+    % 'pUEpoor'       0.40      0.50
+    % 'pUErich'       0.20      0.50
+    };
 Calibration.Targets = cell2table(targets, ...
     'VariableNames', {'Name','Target','Weight'});
 
-target_names     = cellstr(Calibration.Targets.Name);
+target_names_vec = Calibration.Targets.Name;
 data_moments_vec = Calibration.Targets.Target;
 weights_vec      = Calibration.Targets.Weight;
 
@@ -117,7 +117,7 @@ Calibration.Optimizer.TolFun = 1e-8;
 theta = theta0;
 Params = update_params(Params,theta,internal_param_names);
 [ModelMoments,V,Policy,stationary_dist,Diagnostics] = solve_model(Params,Grids,Options);
-[Q,fit_table] = compute_distance(ModelMoments,target_names,data_moments_vec,weights_vec);
+[Q,fit_table] = compute_distance(ModelMoments,target_names_vec,data_moments_vec,weights_vec);
 
 %% 6. Optional internal calibration
 exitflag = [];
@@ -136,7 +136,7 @@ if calibrate
     % Recover the policies and distribution at the returned parameter vector.
     Params = update_params(Params,theta,internal_param_names);
     [ModelMoments,V,Policy,stationary_dist,Diagnostics] = solve_model(Params,Grids,Options);
-    [Q,fit_table] = compute_distance(ModelMoments,target_names,data_moments_vec,weights_vec);
+    [Q,fit_table] = compute_distance(ModelMoments,target_names_vec,data_moments_vec,weights_vec);
 end
 
 %% 7. Report parameters, fit and numerical diagnostics

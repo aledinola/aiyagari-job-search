@@ -46,15 +46,19 @@ Start with [main.m](code/main.m). Section 1 fixes the external parameters, price
 | Solve once | Leave `calibrate = false` to solve at the initial guesses. |
 | Fit the baseline | Set `calibrate = true`. The optimizer varies `kappa` to match the monthly U–E rate. |
 | Estimate curvature too | Keep calibration on. Remove the fixed `Params.eta` line and uncomment the `eta`, `pUEpoor` and `pUErich` rows. |
-| Change the normalization | In the baseline, replace `Params.lambda = 1` with `Params.kappa = 1` and change the internal parameter name from `"kappa"` to `"lambda"`. |
+| Change the normalization | In the baseline, replace `Params.lambda = 1` with `Params.kappa = 1` and change the internal parameter name from `'kappa'` to `'lambda'`. |
 
 The internal parameter table determines the order of the candidate vector, initial guesses and bounds. The target table independently pairs each model moment with its data value and weight. Pass its three columns to the distance function in the same order.
 
+Use single quotes for names in both tables, such as `'kappa'` and `'pUE'`. Each `Name` column is a cell array of character vectors. Use `internal_param_names{i}` and `target_names_vec{j}` to retrieve individual field names.
+
 ```matlab
-target_names     = cellstr(Calibration.Targets.Name);
+internal_param_names = Calibration.Internal.Name;
+
+target_names_vec = Calibration.Targets.Name;
 data_moments_vec = Calibration.Targets.Target;
 weights_vec      = Calibration.Targets.Weight;
-[Q,fit_table] = compute_distance(ModelMoments,target_names,data_moments_vec,weights_vec);
+[Q,fit_table] = compute_distance(ModelMoments,target_names_vec,data_moments_vec,weights_vec);
 ```
 
 `compute_distance` reads the named fields of the `ModelMoments` structure into the numeric vector `model_moments_vec`. Its entries follow the same order as `data_moments_vec` and `weights_vec`. The three vectors must have the same length. Relative deviations require nonzero data values. An empty group with positive weight gives an infinite objective.

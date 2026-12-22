@@ -81,10 +81,11 @@ FnsToEvaluate.poorUE = @(h,ap,a,e,s,wealthCut,lambda) (1-e)*(a<=wealthCut)*(1-ex
 FnsToEvaluate.richUE = @(h,ap,a,e,s,wealthCut,lambda) (1-e)*(a>wealthCut)*(1-exp(-lambda*h));
 
 FnsToEvaluate.assets = @(h,ap,a,e,s) a;
+FnsToEvaluate.income = @(h,ap,a,e,s,w,bU) e*w*s + (1-e)*bU;
 FnsToEvaluate.search = @(h,ap,a,e,s) (1-e)*h;
 FnsToEvaluate.consumption = @(h,ap,a,e,s,r,w,bU) (1+r)*a + (1-e)*bU + e*w*s - ap;
 
-%% 6. Aggregate the outcomes and compute conditional rates
+%% 6. Aggregate the outcomes and compute ratios and conditional rates
 AggVars = EvalFnOnAgentDist_AggVars_InfHorz(stationary_dist,policy_indexes, ...
     FnsToEvaluate,Params,[],n_h,n_a,n_s,h_grid,a_grid,s_grid,simoptions);
 
@@ -93,6 +94,9 @@ for j = 1:numel(names)
     name = names{j};
     ModelMoments.(name) = gather(AggVars.(name).Mean);
 end
+
+% Liquid assets relative to annual earnings and unemployment benefits (Section 11).
+ModelMoments.wealthToIncome = ModelMoments.assets / (12*ModelMoments.income);
 
 % Divide each flow by its origin stock, including within each wealth group.
 ModelMoments.pUE = ModelMoments.UE / ModelMoments.U;

@@ -7,7 +7,9 @@
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs,tabularx}
 \usepackage{enumitem}
-\usepackage{float}
+\usepackage{caption,floatrow}
+\floatsetup[table]{capposition=top}
+\captionsetup[floatfoot]{font=footnotesize,justification=justified,singlelinecheck=false}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric}
 
@@ -185,12 +187,9 @@ Let $\mu_t(a,\varepsilon,s)$ denote the joint distribution of households over as
 
 For every next-period state $(a',\varepsilon',s')$, the law of motion is
 \begin{equation}
-\begin{aligned}
-\mu_{t+1}(a',\varepsilon',s')={}&\sum_a\sum_\varepsilon\sum_s
-\ind_{\{a'^*(a,\varepsilon,s)=a'\}}\,\mu_t(a,\varepsilon,s)\\
-&\times\Gamma_s(s,s')\\
-&\times\Gamma_\varepsilon(\varepsilon,\varepsilon'\mid h^*(a,\varepsilon,s)).
-\end{aligned}
+\mu_{t+1}(a',\varepsilon',s')=\sum_a\sum_\varepsilon\sum_s
+\ind_{\{a'^*(a,\varepsilon,s)=a'\}}\,\mu_t(a,\varepsilon,s)\,
+\Gamma_s(s,s')\,\Gamma_\varepsilon(\varepsilon,\varepsilon'\mid h^*(a,\varepsilon,s)).
 \label{eq:distribution}
 \end{equation}
 The indicator function selects households whose optimal savings decision coincides with the particular next-period asset level $a'$.
@@ -277,9 +276,7 @@ Search cost curvature $\eta$ & 2 & 1.168 & 1.268\\
 Search cost scale ($\mu$ in Lise) & 1 & 1 & 1\\
 \bottomrule
 \end{tabularx}
-\par\smallskip
-\footnotesize\raggedright
-Note: High school and college columns refer to Lise's flexible specification II. The search cost scale is normalized, not estimated.
+\floatfoot{\emph{Note.} High school and college columns refer to Lise's flexible specification II. The search cost scale is normalized, not estimated.}
 \end{table}
 
 The estimates of $\eta$ in the flexible specification imply substantially less convex search costs than the quadratic benchmark. This gives more scope for search effort to respond to economic incentives.
@@ -328,11 +325,14 @@ Substituting our functional forms gives
 \kappa h^{\eta-1}=\beta\lambda e^{-\lambda h}\Delta(a',s).
 \label{eq:search-foc}
 \end{equation}
-The marginal cost of search equals the expected marginal benefit of increasing the probability of employment. More valuable employment increases search incentives, while higher search costs reduce them, holding the continuation values and savings decision fixed. More generous unemployment benefits generally reduce the surplus from employment. Wealth can also reduce search incentives through its consumption-smoothing role.
+For given savings $a'$ and productivity $s$, the marginal benefit of search equals the marginal increase in the job-finding probability times the discounted expected surplus from employment.
+If $\Delta(a',s)>0$, the marginal benefit is positive at $h=0$ and decreases strictly towards zero as $h$ increases.\footnote{For some parameterizations, the expected surplus can be negative. If productivity is very low and persistent, earnings may remain below unemployment benefits for several periods, and employed workers cannot quit.}
+Since $\eta>1$, the marginal cost starts at zero and increases strictly with $h$. The two curves therefore cross exactly once at a positive level of effort. Thus, conditional on savings, the unemployed worker's optimal search effort is unique and interior whenever $\Delta(a',s)>0$.
+Employed workers optimally choose $h=0$ because search has no effect on their employment prospects.
 
-Unlike in the simpler environment of Lentz and Tran\ae s (2005), we have stochastic productivity. It is therefore useful to examine numerically whether search effort is monotonically decreasing in wealth for every productivity level. In the numerical implementation, search effort is chosen on a discrete grid rather than by solving the first-order condition. In particular, the boundary choice $h=0$ must remain feasible.
+More generous unemployment benefits generally reduce the surplus from employment. Wealth can also reduce search incentives through its consumption-smoothing role. Unlike in the simpler environment of Lentz and Tran\ae s (2005), we have stochastic productivity. It is therefore useful to examine numerically whether search effort is monotonically decreasing in wealth for every productivity level.
 
-\section{Identification of the search parameters}\label{sec:identification}
+\section{Identification of search costs and the discount factor}\label{sec:identification}
 
 An important identification issue arises from combining \eqref{eq:search-cost} and \eqref{eq:job-finding}: can we separately identify $\kappa$ and $\lambda$ if search effort is not observed in the data?
 
@@ -359,9 +359,50 @@ We cannot separately identify the two scale parameters from observations on empl
 \end{equation}
 This is particularly convenient because $h$ can be interpreted as the offer arrival intensity per model period. Choose the search grid in normalized units and check its upper bound for binding choices. The discrete model is equivalent under a corresponding rescaling of the grid.
 
-\section{Preliminary calibration strategy}
+With $\lambda=1$ and $\eta$ fixed, we calibrate the monthly discount factor $\beta$ and the search cost scale $\kappa$ jointly. At a given interest rate, more patient households generally accumulate more liquid wealth. The wealth-to-income ratio therefore helps pin down $\beta$, while the monthly U--E rate helps pin down $\kappa$. Search costs also affect savings through the duration of unemployment, and $\beta$ affects the return to search in \eqref{eq:search-foc}. We should check numerically how both moments respond to each parameter.
 
-Table~\ref{tab:calibration} describes the monthly baseline at fixed prices. We measure all transition rates at the monthly frequency.
+\section{Preliminary calibration strategy}
+\label{sec:calibration}
+
+We calibrate the model by the method of moments (MM). We proceed in three steps.
+\begin{enumerate}[leftmargin=*,itemsep=3pt]
+\item We set the \emph{external parameters} using estimates from the literature, direct measurements from the data or normalizations. For example, we set $\delta$ equal to the monthly E--U rate because all employed workers face the same job destruction probability.
+\item We select empirical moments that are informative about the remaining parameters. For example, the monthly U--E rate depends on search costs through the effort choices of unemployed workers.
+\item We estimate the remaining parameters, which we call \emph{internal parameters}, jointly by matching model moments to their empirical counterparts. We hold the external parameters fixed throughout this step.
+\end{enumerate}
+
+\paragraph{Minimum distance estimation.}
+Let $\theta$ denote the vector of $N_\theta$ internal parameters. For $j=1,\ldots,N_m$, let $m_j^{\mathrm{data}}$ denote the $j$th empirical target and $m_j(\theta)$ the corresponding model moment. For each candidate $\theta$, we solve the household problem and compute the moments from the optimal policies and the stationary distribution.
+
+The MM estimator minimizes the weighted sum of squared relative deviations between model and data moments.
+\begin{equation}
+  \widehat{\theta}\in
+  \underset{\underline{\theta}\leq\theta\leq\overline{\theta}}{\arg\min}\; Q(\theta),
+  \qquad
+  Q(\theta)=\sum_{j=1}^{N_m}\omega_j
+  \left(\frac{m_j(\theta)-m_j^{\mathrm{data}}}{m_j^{\mathrm{data}}}\right)^2 .
+  \label{eq:calibration-objective}
+\end{equation}
+The vectors $\underline{\theta}$ and $\overline{\theta}$ give the lower and upper bounds on the parameters. Dividing each deviation by its empirical target makes the criterion invariant to the units of measurement. This requires nonzero targets. The weights $\omega_j$ are nonnegative, with at least one positive weight. When we cannot match all moments exactly, the weights determine how much importance we attach to improving the fit of each moment.
+
+\paragraph{Identification.}
+For regular local identification, we need at least as many targeted moments as internal parameters, $N_m\geq N_\theta$. This condition alone does not guarantee identification. For instance, once we fix $\delta$, the monthly U--E rate determines the stationary unemployment rate (Section~\ref{sec:implied-unemployment}). Targeting both provides only one independent restriction.
+
+Let $m(\theta)$ collect the model moments with positive weight. At an interior parameter vector where the moments are differentiable, the rank condition for regular local identification is
+\[
+  J(\theta)=\frac{\partial m(\theta)}{\partial\theta'},
+  \qquad \operatorname{rank} J(\theta)=N_\theta.
+\]
+Each column of $J(\theta)$ describes how the moments respond to a change in one parameter.\footnote{Column $i$ gives the marginal effect of $\theta_i$ on each targeted model moment, holding all other parameters fixed. Its entry in row $j$ is $\partial m_j(\theta)/\partial\theta_i$.}
+Full column rank means that every nonzero change in $\theta$ affects at least one moment to first order.
+
+\paragraph{Application to job search and savings.}
+At fixed prices, we target the monthly U--E rate and the wealth-to-income ratio (Table~\ref{tab:calibration}). Let $A$ denote aggregate liquid assets and $Y$ aggregate annual income from earnings and unemployment benefits. Under the stationary distribution $\mu$, the ratio is
+\[
+ \frac{A}{Y}=\frac{\mathbb{E}_{\mu}[a]}
+ {12\,\mathbb{E}_{\mu}[\varepsilon ws+(1-\varepsilon)b^U]}.
+\]
+The factor of 12 converts mean monthly income to annual income.
 
 \begin{table}[H]
 \centering
@@ -376,7 +417,7 @@ Table~\ref{tab:calibration} describes the monthly baseline at fixed prices. We m
 \multicolumn{3}{@{}l}{\textbf{Panel A. External parameters}}\\[2pt]
 $\sigma$ & Risk aversion & 2\\
 $\eta$ & Search cost curvature & 2 in the baseline\\
-$\beta$ & Discount factor & Literature value at a monthly frequency\\
+$\lambda$ & Search productivity & 1 (normalization)\\
 $\delta$ & Job destruction probability & Observed monthly E--U rate\\
 $b^U$ & Unemployment benefits & Replacement rate times a benchmark wage\\
 $\rho_s$ & Productivity persistence & Estimate from earnings dynamics\\
@@ -384,19 +425,32 @@ $\sigma_s$ & Productivity innovation volatility & Estimate from earnings dynamic
 \midrule
 \multicolumn{3}{@{}l}{\textbf{Panel B. Internal parameters}}\\[2pt]
 $\kappa$ & Search cost scale & Match the average monthly U--E rate\\
+$\beta$ & Monthly discount factor & Match the ratio of liquid wealth to annual income\\
 \bottomrule
 \end{tabularx}
-\par\smallskip
-\begin{minipage}{\linewidth}
-\emph{Note.} We take external parameters from the literature or estimate them directly from the data. We choose internal parameters to minimize the weighted distance between model and data moments. The normalization $\lambda=1$ fixes the units of search effort (Section~\ref{sec:identification}).
-\end{minipage}
+\floatfoot{\emph{Note.} We normalize $\lambda=1$ to fix the units of search effort. As Section~\ref{sec:identification} shows, when effort is unobserved and its units are unrestricted, only the ratio $\kappa/\lambda^\eta$ matters for a given $\eta$.}
 \end{table}
 
-The classification can change across exercises. For example, we can move $\eta$ to Panel B and estimate it jointly with $\kappa$ using U--E rates by wealth group (Tables~\ref{tab:internal-parameters} and~\ref{tab:moment-weights}). The elasticity of job finding with respect to benefits provides another potential target. We should check identification numerically.
+Both $\kappa$ and $\beta$ affect the U--E rate and $A/Y$. To estimate $\eta$ as well, we add the U--E rates of wealth-poor and wealth-rich workers (Tables~\ref{tab:internal-parameters} and~\ref{tab:moment-weights}). The difference in job-finding rates across wealth groups provides information about how strongly workers adjust their effort in response to changes in the surplus from employment.
 
-For sensitivity analysis, keep $\eta$ external, vary it over $\{1.2,1.5,2,3\}$ and recalibrate $\kappa$ each time to hold the aggregate U--E rate fixed. In general equilibrium with production and benefit financing, we could also calibrate $\beta$ internally to match the capital-to-output ratio, converting the target to monthly units.
+\begin{center}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llccl@{}}
+\toprule
+\textbf{Specification} & \textbf{Internal parameters} & $N_\theta$ & $N_m$ & \textbf{If $J$ has full column rank}\\
+\midrule
+Baseline & $\kappa,\beta$ & 2 & 2 & Exactly identified\\
+Extension & $\kappa,\beta,\eta$ & 3 & 4 & Overidentified\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+With positive weights and full column rank, the model is exactly identified when $N_m=N_\theta$ and overidentified when $N_m>N_\theta$. In the extension, we generally cannot match all four moments exactly. The elasticity of job finding with respect to benefits provides another potential target.
+
+For sensitivity analysis, vary $\eta$ over $\{1.2,1.5,2,3\}$ and recalibrate $\kappa$ and $\beta$ at each value using the same two baseline targets.
 
 \subsection{Why the unemployment rate is an implied moment}
+\label{sec:implied-unemployment}
 
 In our two-state model, steady-state unemployment is implied by the aggregate E--U and U--E transition rates. Let $E_t$ and $U_t$ denote the employment and unemployment stocks ($E_t+U_t=1$), and $p_{EU,t}$ and $p_{UE,t}$ the aggregate transition probabilities. The law of motion is
 \begin{equation}
@@ -422,7 +476,7 @@ p_{UE}=\frac{\sum_{a,s}\mu(a,0,s)\phi(h^*(a,0,s))}
 \end{equation}
 This is the average job-finding probability among unemployed workers.
 
-Conditional on matching the E--U rate, calibrating $\kappa$ to the U--E rate or to unemployment is equivalent if the empirical moments satisfy steady-state flow balance. In the data, nonstationarity, measurement issues and transitions into and out of the labor force may prevent this relationship from holding exactly.
+Given the E--U rate, an exact match to the U--E rate also matches unemployment if the empirical moments satisfy steady-state flow balance. In the data, nonstationarity, measurement issues and transitions into and out of the labor force may prevent this relationship from holding exactly.
 
 We should nevertheless report the unemployment rate as an implied moment and use it as a numerical accuracy check:
 \begin{equation}
@@ -446,7 +500,7 @@ e^{-h} & 1-e^{-h}\\
 \end{pmatrix}.
 \label{eq:normalized-semi}
 \end{equation}
-Calibrate $\kappa$ to the average U--E rate and vary or estimate $\eta$ using additional moments. These specifications require no changes to the Bellman equations or the VFI Toolkit mapping.
+We calibrate $(\kappa,\beta)$ jointly to match the average monthly U--E rate and the wealth-to-income ratio $A/Y$. This specification requires no changes to the Bellman equations or the VFI Toolkit mapping.
 
 \clearpage
 \section{Computational implementation and calibration algorithm}
@@ -474,23 +528,19 @@ The same model solver can evaluate a single parameter vector, calibrate the mode
 \end{tabularx}
 \end{center}
 
-The solver takes three inputs. \texttt{Params} contains the economic parameters, \texttt{Grids} holds the fixed grids and productivity transition matrix, and \texttt{Options} specifies the numerical settings for value function iteration and the stationary distribution. A separate structure, \texttt{Calibration}, holds the two input tables below and the optimizer settings.
+The solver takes three inputs, \texttt{Params} (economic parameters), \texttt{Grids} (grids and productivity transition matrix) and \texttt{Options} (numerical settings). It computes all model moments regardless of which ones we target. The main script stores the two input tables and optimizer settings in \texttt{Calibration}.
 
-\subsection{External and internal calibration}
+\subsection{Calibration inputs}
 
-Given the external parameters and normalizations in Table~\ref{tab:calibration}, we choose the $N_\theta$ internal parameters $\theta$ to match $N_m$ empirical moments. The calibration problem is
-\begin{equation}
-  \min_{\underline{\theta}\leq\theta\leq\overline{\theta}} Q(\theta),
-  \qquad
-  Q(\theta)=\sum_{j=1}^{N_m}\omega_j
-  \left(\frac{m_j(\theta)-m_j^{\mathrm{data}}}{m_j^{\mathrm{data}}}\right)^2 .
-  \label{eq:calibration-objective}
-\end{equation}
-The vector of weights satisfies $\omega_j\geq 0$, with at least one positive entry. The relative deviations in \eqref{eq:calibration-objective} require nonzero targets. The number of moments can differ from the number of parameters.
+\textbf{Internal parameters.} The names in \texttt{Calibration.Internal} (Table~\ref{tab:internal-parameters}) determine which parameters we estimate. Each row gives the exact field name in \texttt{Params}, the initial value and the lower and upper bounds. Listing \texttt{kappa} in row $i$ makes $\kappa$ the $i$th element of $\theta$.
+
+\textbf{Targeted moments.} The names in \texttt{Calibration.Targets} (Table~\ref{tab:moment-weights}) select the moments we match. Row $j$ gives the exact field name in \texttt{ModelMoments}, the empirical target $m_j^{\mathrm{data}}$ and the weight $\omega_j$ in \eqref{eq:calibration-objective}.
+
+The tables can differ in length and order. Regular local identification requires $N_\theta\leq N_m$, counting only moments with positive weights, and a Jacobian with full column rank (Section~\ref{sec:calibration}). We estimate the parameters jointly, so parameter $i$ need not correspond to moment $i$.
 
 \begin{table}[H]
 \centering\small
-\caption{Internally calibrated parameters in the two-parameter example}
+\caption{Internal parameters in the baseline and the extension}
 \label{tab:internal-parameters}
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrr@{}}
@@ -498,13 +548,14 @@ The vector of weights satisfies $\omega_j\geq 0$, with at least one positive ent
 \textbf{Parameter name} & \textbf{Initial guess} & \textbf{Lower bound} & \textbf{Upper bound}\\
 \midrule
 \texttt{kappa} ($\kappa$) & 1.00 & $10^{-6}$ & $+\infty$\\
+\texttt{beta} ($\beta$) & $0.96^{1/12}$ & $\underline{\beta}$ & $\overline{\beta}$\\
 \texttt{eta} ($\eta$) & 2.00 & 1.01 & 5.00\\
 \bottomrule
 \end{tabular*}
 \end{table}
 \begin{table}[H]
 \centering\small
-\caption{Targeted monthly U--E transition rates and calibration weights}
+\caption{Targeted moments and calibration weights}
 \label{tab:moment-weights}
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrr@{}}
@@ -512,17 +563,20 @@ The vector of weights satisfies $\omega_j\geq 0$, with at least one positive ent
 \textbf{Moment name} & \textbf{Target} & \textbf{Weight}\\
 \midrule
 \texttt{pUE} (all unemployed workers) & 0.30 & 1.00\\
+\texttt{wealthToIncome} (liquid wealth to annual income) & $(A/Y)^{\mathrm{data}}$ & 1.00\\
 \texttt{pUEpoor} (wealth-poor unemployed workers) & 0.40 & 0.50\\
 \texttt{pUErich} (wealth-rich unemployed workers) & 0.20 & 0.50\\
 \bottomrule
 \end{tabular*}
+\floatfoot{\emph{Note.} The numerical entries in Tables~\ref{tab:internal-parameters} and~\ref{tab:moment-weights} are illustrative.
+In the baseline, we fix $\eta=2$ and calibrate $\kappa$ and $\beta$ jointly to match the monthly U--E rate and $A/Y$.
+To estimate $\eta$ as well, we add the monthly U--E rates for wealth-poor and wealth-rich workers, using the same wealth cutoff in the model and the data.}
 \end{table}
-\noindent\small\emph{Note.} All entries in Tables~\ref{tab:internal-parameters} and~\ref{tab:moment-weights} are illustrative. Both exercises normalize $\lambda=1$. The baseline fixes $\eta=2$ and uses only the first row of each table. The extension estimates both $\kappa$ and $\eta$ and requires consistent wealth group definitions in the model and data.\par\normalsize
 
 \clearpage
 \subsection{Main script}
 
-The first column of each table contains a unique field name in \texttt{Params} or \texttt{ModelMoments}. Use only the names in typewriter font. The text in parentheses explains their meaning. The two tables can have different numbers of rows.
+Enter field names in single quotes, as in \texttt{'kappa'} and \texttt{'pUE'}. Both \texttt{Name} columns are cell arrays of character vectors. The remaining columns are numeric. The script preserves row order within each table, giving four vectors of length $N_\theta$ and three of length $N_m$.
 
 \begin{algorithm}[H]
 \caption{Main script}\label{alg:main}
@@ -530,22 +584,22 @@ The first column of each table contains a unique field name in \texttt{Params} o
 \begin{algorithmic}[1]
 \State Select whether to calibrate, run identification exercises, plot and save results.
 \State Set external parameters, fixed prices and normalizations.
-\State Create two tables in \texttt{Calibration} as in Tables~\ref{tab:internal-parameters} and~\ref{tab:moment-weights}.
 \For{each internal parameter}
-  \State Append its name, initial guess, lower bound and upper bound to the parameter table.
+  \State Append its name, initial value, lower bound and upper bound to \texttt{Calibration.Internal}.
 \EndFor
-\State Read the four columns in row order to obtain \texttt{internal\_param\_names}, $\theta_0$, $\underline{\theta}$ and $\overline{\theta}$.
+\State Read \texttt{Name}, \texttt{Initial}, \texttt{Lower} and \texttt{Upper} into \texttt{internal\_param\_names}, \texttt{theta0}, \texttt{lb} and \texttt{ub}.
 \For{each targeted moment}
-  \State Append a row to the moment table with its name, empirical target and weight.
+  \State Append its name, empirical target and weight to \texttt{Calibration.Targets}.
 \EndFor
-\State Read the targets and weights in the same row order as the moment names.
+\State Read \texttt{Name}, \texttt{Target} and \texttt{Weight} into \texttt{target\_names\_vec}, \texttt{data\_moments\_vec} and \texttt{weights\_vec}.
 \State Construct the grids for $a$, $h$, $\varepsilon$ and $s$, and the transition matrix $\Gamma_s$.
 \State Set numerical tolerances, iteration limits and optimizer options.
 \State Check names, bounds, initial values, targets and weights.
 \State Initialize \texttt{Params} with $\theta_0$ and \texttt{internal\_param\_names} using Algorithm~\ref{alg:update}.
 \State Solve the model using Algorithm~\ref{alg:solve} and check the initial solution.
+\State Evaluate the initial fit with \texttt{ModelMoments} and the three moment vectors (Algorithm~\ref{alg:distance}).
 \If{internal calibration is requested}
-  \State Minimize \eqref{eq:calibration-objective} within the bounds using Algorithm~\ref{alg:objective} for each evaluation.
+  \State Minimize \eqref{eq:calibration-objective} from \texttt{theta0} with bounds \texttt{lb} and \texttt{ub}, using Algorithm~\ref{alg:objective} at each evaluation.
   \State Inspect the exit flag and record the final objective value.
   \State Insert the returned vector $\widehat{\theta}$ into \texttt{Params} using Algorithm~\ref{alg:update}.
   \State Solve the model again at $\widehat{\theta}$ and check the solution.
@@ -584,7 +638,7 @@ The asset, effort and employment grids stay fixed during calibration. We also ho
 \clearpage
 \subsection{Updating internal parameters}
 
-Algorithm~\ref{alg:update} maps the entries of $\theta$ to the fields listed in Table~\ref{tab:internal-parameters}. For example, $\theta=(1.25,1.75)'$ sets $\kappa=1.25$ and $\eta=1.75$ in \texttt{ParamsLocal}. Each evaluation starts from the same baseline \texttt{Params}.
+Algorithm~\ref{alg:update} maps the entries of $\theta$ to the fields listed in Table~\ref{tab:internal-parameters}. For example, $\theta=(1.25,0.996)'$ sets $\kappa=1.25$ and $\beta=0.996$ in \texttt{ParamsLocal}. Each evaluation starts from the same baseline \texttt{Params}.
 
 \begin{algorithm}[H]
 \caption{Update the parameter structure}\label{alg:update}
@@ -594,7 +648,7 @@ Algorithm~\ref{alg:update} maps the entries of $\theta$ to the fields listed in 
 \State Copy \texttt{Params} into \texttt{ParamsLocal}.
 \State Check that $\theta$ has one entry for each name in \texttt{internal\_param\_names}.
 \For{each parameter $i=1,\ldots,N_\theta$}
-  \State Assign $\theta_i$ to the field of \texttt{ParamsLocal} named by entry $i$ of \texttt{internal\_param\_names}.
+  \State Assign $\theta_i$ to the field of \texttt{ParamsLocal} named by \texttt{internal\_param\_names\{i\}}.
 \EndFor
 \State \Return \texttt{ParamsLocal}.
 \end{algorithmic}
@@ -611,14 +665,19 @@ For each targeted moment, the relative deviation $D_j$ and its contribution $C_j
 \end{equation}
 The solver returns a structure named \texttt{ModelMoments}. We pass the three columns of Table~\ref{tab:moment-weights} separately, in the same row order. Each name identifies a field in \texttt{ModelMoments}.
 
+For example, \texttt{compute\_distance} reads \texttt{ModelMoments.pUE} for the first row of Table~\ref{tab:moment-weights}. With the illustrative target of $0.30$ and weight of $1.00$, the contribution to the objective is
+\[
+ C_1(\theta)=1.00\left(\frac{p_{UE}(\theta)-0.30}{0.30}\right)^2.
+\]
+
 \begin{algorithm}[H]
 \caption{Compute the weighted distance between model and data moments}\label{alg:distance}
 \small
 \begin{algorithmic}[1]
-\Statex \textbf{Inputs}\quad \texttt{ModelMoments}, \texttt{target\_names}, \texttt{data\_moments\_vec} and \texttt{weights\_vec}.
+\Statex \textbf{Inputs}\quad \texttt{ModelMoments}, \texttt{target\_names\_vec}, \texttt{data\_moments\_vec} and \texttt{weights\_vec}.
 \State Check that the last three inputs each contain $N_m$ elements and that all targets are nonzero.
 \For{$j=1,\ldots,N_m$}
-  \State Copy the field of \texttt{ModelMoments} named by \texttt{target\_names}$(j)$ into \texttt{model\_moments\_vec}$(j)$.
+  \State Copy the field of \texttt{ModelMoments} named by \texttt{target\_names\_vec\{j\}} into \texttt{model\_moments\_vec(j)}.
 \EndFor
 \State Compute $D$, $C$ and $Q$ using \eqref{eq:contributions}. Set $C_j=0$ for any moment with zero weight.
 \State \Return $Q$ and, if requested, the table \texttt{fit\_table} with one row per target.
@@ -666,6 +725,8 @@ Unemployment rate computed from the distribution & $U=\delta/(\delta+p_{UE})$\\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+To assess identification numerically, we vary each internal parameter in turn and examine how all targeted moments respond. With discrete choices, small parameter changes can leave the optimal policies unchanged. We therefore check sensitivity to the size of the parameter changes and to grid refinement before interpreting a flat response.
 
 \subsection{Computational workflow}
 
@@ -722,25 +783,25 @@ We repeat both searches at every value function iteration.
 \subsection{The savings problem conditional on effort}
 
 Let $x=(a,\varepsilon,s)$ and let $a_1<\cdots<a_{N_a}$ be the asset grid.
-Given $V^n$, compute the expected continuation value for effort $h_j$ at every coarse choice $a_i$,
+Given $V^n$, compute the expected continuation value ($\mathrm{EV}$) for each effort $h_j$ and coarse savings choice $a_i$.
 \begin{equation}
- E_j^n(a_i,\varepsilon,s)=
+ \mathrm{EV}_j^n(a_i,\varepsilon,s)=
  \sum_{s'}\sum_{\varepsilon'}\Gamma_s(s,s')\,
  \Gamma_\varepsilon(\varepsilon,\varepsilon'\mid h_j)\,V^n(a_i,\varepsilon',s').
  \label{eq:conditional-ev}
 \end{equation}
 For given $(\varepsilon,s)$ this calculation is independent of current assets $a$.
 We can therefore reuse the same vector for all current asset holdings.
-Between $a_i$ and $a_{i+1}$, set $\omega=(a'-a_i)/(a_{i+1}-a_i)$ and evaluate
+For $a'\in[a_i,a_{i+1}]$, set $\omega=(a'-a_i)/(a_{i+1}-a_i)$ and evaluate the right-hand side ($\mathrm{RHS}$) of the Bellman equation at effort $h_j$.
 \begin{equation}
- Q_j^n(x,a')=u(c,h_j)+\beta\big[(1-\omega)E_j^n(a_i,\varepsilon,s)
-                  +\omega E_j^n(a_{i+1},\varepsilon,s)\big].
- \label{eq:conditional-q}
+ \mathrm{RHS}_j^n(x,a')=u(c,h_j)+\beta\big[(1-\omega)\mathrm{EV}_j^n(a_i,\varepsilon,s)
+                  +\omega\,\mathrm{EV}_j^n(a_{i+1},\varepsilon,s)\big].
+ \label{eq:conditional-rhs}
 \end{equation}
-We compute consumption from \eqref{eq:budget-unified} at the actual $a'$ and set $Q_j^n=-\infty$ if $c\leq 0$.
+We compute consumption from \eqref{eq:budget-unified} at the actual $a'$ and set $\mathrm{RHS}_j^n=-\infty$ if $c\leq 0$.
 Only the continuation value is interpolated.
 
-Let $i_j^*(x)$ maximize $Q_j^n(x,a_i)$ over the coarse grid.
+Let $i_j^*(x)$ maximize $\mathrm{RHS}_j^n(x,a_i)$ over the coarse grid.
 The local search covers the interval
 \begin{equation}
  I_j(x)=\big[a_{\max\{1,i_j^*(x)-1\}},\;a_{\min\{N_a,i_j^*(x)+1\}}\big].
@@ -756,16 +817,16 @@ At either grid boundary there is just one interval to refine.
 \Statex \textbf{Inputs}\quad Parameters, grids, transition matrices, $V^0$, $K$, tolerance $\tau$ and iteration limit $N$.
 \For{$n=0,\ldots,N-1$}
   \For{each effort $h_j$}
-    \State Compute $E_j^n$ from \eqref{eq:conditional-ev} for all $(a_i,\varepsilon,s)$ using the same $V^n$.
+    \State Compute $\mathrm{EV}_j^n$ from \eqref{eq:conditional-ev} for all $(a_i,\varepsilon,s)$ using the same $V^n$.
     \For{each current state $x$ where $h_j$ is considered}
       \For{each coarse savings choice $a'=a_i$}
-        \State Evaluate $Q_j^n(x,a_i)$ from \eqref{eq:conditional-q}.
+        \State Evaluate $\mathrm{RHS}_j^n(x,a_i)$ from \eqref{eq:conditional-rhs}.
       \EndFor
       \State Record the best index $i_j^*(x)$ and initialize $(M_j(x),b_j(x))$ with its value and savings.
       \For{each new savings point $a'$ in $I_j(x)$}
-        \State Evaluate $Q_j^n(x,a')$ using the two bracketing continuation values.
-        \If{$Q_j^n(x,a')>M_j(x)$}
-          \State Set $M_j(x)\gets Q_j^n(x,a')$ and $b_j(x)\gets a'$.
+        \State Evaluate $\mathrm{RHS}_j^n(x,a')$ using the two bracketing continuation values.
+        \If{$\mathrm{RHS}_j^n(x,a')>M_j(x)$}
+          \State Set $M_j(x)\gets \mathrm{RHS}_j^n(x,a')$ and $b_j(x)\gets a'$.
         \EndIf
       \EndFor
     \EndFor
@@ -818,18 +879,15 @@ Algorithm~\ref{alg:conditional}, reusing coarse values & $121+40$ & $6{,}601$ \\
 Full fine grid & $121+120\times20$ & $103{,}361$ \\
 \bottomrule
 \end{tabular*}
-\par\smallskip
-\begin{minipage}{\linewidth}\footnotesize
-\emph{Note.} Counts assume interior coarse optima and include infeasible candidates.
+\floatfoot{\emph{Note.} Counts assume interior coarse optima and include infeasible candidates.
 They exclude the common computation of expected continuation values. Actual runtime depends
-on the implementation.
-\end{minipage}
+on the implementation.}
 \end{table}
 
 \subsection{Accuracy and the stationary distribution}
 
 \paragraph{When is the local search exact?}
-If $Q_j^n(x,\cdot)$ is concave on its feasible domain for each $j$, the local search attains
+If $\mathrm{RHS}_j^n(x,\cdot)$ is concave on its feasible domain for each $j$, the local search attains
 the same value as the full fine grid. To see why, the best coarse point weakly dominates
 its neighbors. By concavity, moving farther in either direction cannot improve on it.
 This argument applies separately to each effort, even if the upper envelope across efforts
@@ -851,7 +909,7 @@ windows and repeat the check, or solve on the full fine grid.
 \paragraph{Off-grid savings.}
 Keep current assets on the coarse grid. When $a'^*$ lies between $a_i$ and $a_{i+1}$,
 split the mass in \eqref{eq:distribution} between these nodes with weights $1-\omega$ and
-$\omega$ from \eqref{eq:conditional-q}. Apply the joint transition probabilities in
+$\omega$ from \eqref{eq:conditional-rhs}. Apply the joint transition probabilities in
 \eqref{eq:joint-transition} evaluated at the winning effort $h^*$ to both shares.
 
 \end{document}
