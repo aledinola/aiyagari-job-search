@@ -3,6 +3,7 @@ function [ModelMoments,V,Policy,stationary_dist,Diagnostics] = solve_model(Param
 %
 % INPUTS:
 % Params:  Structure of monthly model parameters, prices and wealth cutoff.
+%          The monthly discount factor and interest rate must satisfy beta*(1+r) < 1.
 % Grids:   Structure of grids and productivity transitions from create_grids.
 % Options: Structure of solver, distribution and diagnostic settings from main.
 %
@@ -18,7 +19,11 @@ function [ModelMoments,V,Policy,stationary_dist,Diagnostics] = solve_model(Param
 % Employment index 1 is unemployed and 2 is employed. Requesting only
 % ModelMoments skips conversion of policy indices to levels and diagnostics.
 
-%% 1. Unpack the grids
+%% 1. Check impatience and unpack the grids
+if Params.beta*(1 + Params.r) >= 1
+    error('The impatience condition beta*(1+r) < 1 must hold.')
+end
+
 a_grid = Grids.a_grid;
 h_grid = Grids.h_grid;
 s_grid = Grids.s_grid;

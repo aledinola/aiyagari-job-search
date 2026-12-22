@@ -500,7 +500,9 @@ e^{-h} & 1-e^{-h}\\
 \end{pmatrix}.
 \label{eq:normalized-semi}
 \end{equation}
-We calibrate $(\kappa,\beta)$ jointly to match the average monthly U--E rate and the wealth-to-income ratio $A/Y$. This specification requires no changes to the Bellman equations or the VFI Toolkit mapping.
+We calibrate $(\kappa,\beta)$ jointly to match the average monthly U--E rate and the wealth-to-income ratio $A/Y$.
+
+\textbf{Impatience.} For the stationary wealth distribution, we impose $\beta(1+r)<1$ in monthly units. Search effort affects future employment but leaves the return on savings unchanged. A finite asset grid can mask continued wealth accumulation by forcing households to stop saving at the upper bound. We therefore set $\overline{\beta}<1/(1+r)$ when estimating $\beta$ and check the mass at the top of the grid.
 
 \clearpage
 \section{Computational implementation and calibration algorithm}
@@ -618,6 +620,7 @@ At each evaluation, \texttt{solve\_model} constructs the $2\times 2\times N_h$ a
 \small
 \begin{algorithmic}[1]
 \Statex \textbf{Inputs}\quad \texttt{Params}, \texttt{Grids}, \texttt{Options}.
+\State Stop if $\beta(1+r)\geq 1$.
 \For{each effort grid point $h_i$, $i=1,\ldots,N_h$}
   \State Compute $p_i\gets 1-\exp(-\lambda h_i)$.
   \State Set row 1 of slice $i$ to $(1-p_i,p_i)$ and row 2 to $(\delta,1-\delta)$.

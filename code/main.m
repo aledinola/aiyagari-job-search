@@ -28,7 +28,7 @@ plot_results = true;
 save_results = true;
 
 %% 2. External parameters and normalization
-Params.beta    = 0.96^(1/12);       % discount factor
+Params.beta    = 0.96^(1/12);       % remove this line to estimate beta below
 Params.sigma   = 2;                 % relative risk aversion
 Params.r       = 1.02^(1/12) - 1;   % net interest rate
 Params.w       = 1;                 % wage per efficiency unit
@@ -42,10 +42,12 @@ Params.eta     = 2;                 % remove this line to estimate eta below
 %% 3. Internal parameters
 % Row i corresponds to theta(i).
 % Use -Inf or Inf for an unrestricted bound.
+% The upper bound for beta keeps beta*(1+r) at or below 0.9995.
 internal = {
-    % Name       Initial     Lower     Upper
-    'kappa'        1.00       1e-6       Inf
-    % 'eta'        2.00       1.01      5.00
+    % Name       Initial        Lower          Upper
+    'kappa'      1.00           1e-6           Inf
+    % 'beta'     0.96^(1/12)    0.90^(1/12)    0.9995/(1+Params.r)
+    % 'eta'      2.00           1.01           5.00
     };
 
 %% 4. Calibration targets
