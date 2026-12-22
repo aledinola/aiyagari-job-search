@@ -12,6 +12,24 @@ Read README.md and the relevant sections of docs/aiyagari_job_search.tex before 
 - Recompile and check the PDF when changing the note.
 - When testing, start with a single solve and inspect Section 12.8 diagnostics. State which checks ran and whether MATLAB and a compatible GPU were available.
 
+## Consistency between the model note and MATLAB code
+
+- The economic model must be consistent between the note and the code.
+  This includes preferences, constraints, timing, state variables,
+  decision variables, transition probabilities and moment definitions.
+- The general computational and calibration framework must also be
+  consistent. In particular, the note and the code must agree on how
+  internal parameters, calibration targets, weights and the objective
+  function are specified.
+- The specific calibration exercise is allowed to differ. The choice
+  of internally calibrated parameters, targeted moments, initial
+  guesses, parameter bounds, empirical targets and weights may change
+  across experiments.
+- Treat calibration specifications in the note as illustrative examples
+  unless explicitly stated otherwise. Do not flag differences in these
+  specifications as inconsistencies or automatically synchronize them
+  between the note and the code.
+
 ## Extending the calibration
 
 Start with the two tables in [main.m](code/main.m). Keep the rows easy to read and edit. Derive vector lengths and ordering from the tables. Avoid parameter-specific switches, hard-coded indices and one-to-one pairings between parameters and moments.
