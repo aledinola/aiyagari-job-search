@@ -101,7 +101,7 @@ optimizer_options.TolFun      = 1e-8;
 %  ================================================================
 
 %% 7. Prepare calibration inputs
-Calibration = set_calibration(internal,targets);
+Calibration = set_calibration(internal,targets,Params);
 Calibration.Optimizer = optimizer_options;
 
 internal_param_names = Calibration.Internal.Name;

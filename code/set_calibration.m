@@ -1,4 +1,4 @@
-function Calibration = set_calibration(internal,targets)
+function Calibration = set_calibration(internal,targets,Params)
 % SET_CALIBRATION Validate the calibration rows and build two ordered tables.
 %
 % INPUTS:
@@ -6,6 +6,8 @@ function Calibration = set_calibration(internal,targets)
 %           guess, lower bound and upper bound. Use -Inf or Inf for open bounds.
 % targets:  [n_mom,3] cell array with a ModelMoments field name, nonzero
 %           data value and nonnegative weight. Use single quotes for names.
+% Params:   Scalar structure of external parameters. Its field names must
+%           be distinct from the names in internal.
 %
 % OUTPUTS:
 % Calibration: Structure with tables Internal (Name, Initial, Lower, Upper)
@@ -18,6 +20,9 @@ end
 if ~iscell(targets) || ~ismatrix(targets) || isempty(targets) || size(targets,2) ~= 3
     error('targets must be a nonempty cell array with three columns.')
 end
+if ~isstruct(Params) || ~isscalar(Params)
+    error('Params must be a scalar structure of external parameters.')
+end
 
 valid_name = @(x) ischar(x) && isrow(x) && isvarname(x);
 real_scalar = @(x) isnumeric(x) && isreal(x) && isscalar(x);
@@ -28,6 +33,11 @@ if ~all(cellfun(valid_name,internal(:,1)))
 end
 if numel(unique(internal(:,1))) ~= size(internal,1)
     error('Internal parameter names must be unique.')
+end
+conflicting_names = internal(isfield(Params,internal(:,1)),1);
+if ~isempty(conflicting_names)
+    error('Parameters listed in both Params and internal: %s. Specify each in only one place.', ...
+        strjoin(conflicting_names,', '))
 end
 if ~all(cellfun(real_scalar,internal(:,2:4)),'all')
     error('Initial guesses and bounds must be real numeric scalars.')

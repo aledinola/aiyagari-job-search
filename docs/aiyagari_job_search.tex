@@ -578,7 +578,7 @@ To estimate $\eta$ as well, we add the monthly U--E rates for wealth-poor and we
 \clearpage
 \subsection{Main script}
 
-Use unique, single-quoted names in each cell array, e.g., \texttt{'kappa'} and \texttt{'pUE'}. The function \texttt{set\_calibration} preserves row order and checks names and values. Initial guesses must be finite and within bounds, targets finite and nonzero, and weights finite and nonnegative with at least one positive weight.
+Use unique, single-quoted names in each cell array. The function \texttt{set\_calibration} preserves row order and rejects any parameter listed in both \texttt{Params} and \texttt{internal}. Initial guesses must be finite and within bounds, targets finite and nonzero, and weights finite and nonnegative with at least one positive weight.
 
 \begin{algorithm}[H]
 \caption{Main script}\label{alg:main}
@@ -590,7 +590,7 @@ Use unique, single-quoted names in each cell array, e.g., \texttt{'kappa'} and \
 \State Enter each moment name, data value and weight in \texttt{targets}.
 \State Specify grids, numerical tolerances, iteration limits and optimizer options.
 \Statex \textbf{Part B. Solution and calibration}
-\State Call \texttt{set\_calibration(internal,targets)} and add the optimizer settings to \texttt{Calibration}.
+\State Call \texttt{set\_calibration(internal,targets,Params)} and add the optimizer settings to \texttt{Calibration}.
 \State Read \texttt{Calibration.Internal} into \texttt{internal\_param\_names}, \texttt{theta0}, \texttt{lb} and \texttt{ub}.
 \State Read \texttt{Calibration.Targets} into \texttt{target\_names\_vec}, \texttt{data\_moments\_vec} and \texttt{weights\_vec}.
 \State Call \texttt{create\_grids} to construct the grids for $a$, $h$, $\varepsilon$ and $s$, and the transition matrix $\Gamma_s$.

@@ -50,10 +50,12 @@ Edit Part A of [main.m](code/main.m). Section 1 sets the switches and Section 2 
 
 In Part B, Section 7 calls [set_calibration](code/set_calibration.m) to validate the rows and build `Calibration.Internal` and `Calibration.Targets`. The script adds the optimizer settings and extracts the columns as vectors. The internal parameter table determines the order of the candidate vector, initial guesses and bounds. The target table independently pairs each model moment with its data value and weight. Pass its three columns to the distance function in the same order.
 
+Specify each parameter once, either as a fixed field of `Params` or as a row of `internal`. If a name appears in both places, `set_calibration` stops before solving and lists the conflicting names, even when `calibrate = false`.
+
 Use single quotes for names in both cell arrays, such as `'kappa'` and `'pUE'`. Each `Name` column is a cell array of character vectors. Use `internal_param_names{i}` and `target_names_vec{j}` to retrieve individual field names.
 
 ```matlab
-Calibration = set_calibration(internal,targets);
+Calibration = set_calibration(internal,targets,Params);
 Calibration.Optimizer = optimizer_options;
 
 internal_param_names = Calibration.Internal.Name;
