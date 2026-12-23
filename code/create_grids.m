@@ -15,6 +15,10 @@ function Grids = create_grids(Params,Grids)
 %        determines whether s_grid and pi_s are on the CPU or GPU.
 %        Row i of pi_s gives next month's probabilities from productivity i.
 
+if abs(Params.rho_s) >= 1 || Params.sigma_s <= 0
+    error('Productivity requires abs(rho_s) < 1 and sigma_s > 0.')
+end
+
 if Grids.a_min >= Grids.a_max
     error('a_min must be smaller than a_max.')
 end

@@ -19,9 +19,21 @@ function [ModelMoments,V,Policy,stationary_dist,Diagnostics] = solve_model(Param
 % Employment index 1 is unemployed and 2 is employed. Requesting only
 % ModelMoments skips conversion of policy indices to levels and diagnostics.
 
-%% 1. Check impatience and unpack the grids
+%% 1. Check economic restrictions and unpack the grids
+if Params.beta <= 0 || Params.beta >= 1 || Params.r <= -1
+    error('Require 0 < beta < 1 and r > -1.')
+end
 if Params.beta*(1 + Params.r) >= 1
     error('The impatience condition beta*(1+r) < 1 must hold.')
+end
+if Params.delta < 0 || Params.delta > 1
+    error('The separation probability must lie in [0,1].')
+end
+if Params.kappa <= 0 || Params.lambda <= 0 || Params.eta <= 1
+    error('Search requires kappa > 0, lambda > 0 and eta > 1.')
+end
+if Params.sigma <= 0 || Params.w <= 0 || Params.bU <= 0
+    error('Risk aversion, wages and unemployment benefits must be positive.')
 end
 
 a_grid = Grids.a_grid;
