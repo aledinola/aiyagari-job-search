@@ -105,7 +105,9 @@ CompStat.param_ranges = {
 CompStat.moment_names = {'pUE','wealthToIncome','U'};
 ```
 
-The ranges are finite levels in model units. An empty `CompStat.moment_names = {}` selects all calibration targets in order. Each point changes one parameter and holds the rest fixed, including benefits when the wage changes. The solver uses the initial or calibrated baseline, without re-estimating any parameters. Varying `rho_s` or `sigma_s` rebuilds the productivity process. A point matching the baseline reuses the baseline solution.
+The ranges are finite levels in model units. An empty `CompStat.moment_names = {}` selects all calibration targets in order. Each point changes one parameter and holds the rest fixed, including benefits when the wage changes. The solver uses the initial or calibrated baseline, without re-estimating any parameters. Varying `rho_s` or `sigma_s` rebuilds the productivity process.
+
+Each sweep runs `n_points × n_params_varied` additional solves, including points that coincide with the baseline. The example above runs nine additional solves. The figure reads the baseline coordinates directly from `Params` and `ModelMoments` in the matching `solution.mat`.
 
 In `results/comparative_statics.mat`, `CompStatResults.moments(i_point,i_mom,i_param)` matches `param_grid(i_point,i_param)`. The example produces a 3 × 3 × 3 array and one figure with three moment rows and three parameter columns. Each row uses the same vertical scale. Only targeted moments have an empirical line. Compare responses over economically meaningful ranges and check grid sensitivity before drawing conclusions about identification.
 
@@ -115,10 +117,10 @@ From `code/`, regenerate reports without solving the model. Use the comparative 
 
 ```matlab
 results = fullfile(fileparts(pwd),'results');
-load(fullfile(results,'solution.mat'),'Tables','Grids','Policy')
+load(fullfile(results,'solution.mat'),'Tables','Params','Grids','Policy','ModelMoments')
 CompStatResults = [];
 % load(fullfile(results,'comparative_statics.mat'),'CompStatResults')
-Figures = make_figures(Grids,Policy,CompStatResults);
+Figures = make_figures(Params,Grids,Policy,ModelMoments,CompStatResults);
 write_results(Tables,Figures,results,true)
 ```
 

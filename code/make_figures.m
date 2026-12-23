@@ -1,9 +1,11 @@
-function Figures = make_figures(Grids,Policy,CompStatResults)
+function Figures = make_figures(Params,Grids,Policy,ModelMoments,CompStatResults)
 % MAKE_FIGURES Plot the baseline search policy and optional comparative statics.
 %
 % INPUTS:
-% Grids:  Structure with asset and productivity grids a_grid and s_grid.
-% Policy: Structure with effort h [n_a,2,n_s] from solve_model.
+% Params:          Baseline parameter structure after any calibration.
+% Grids:           Structure with asset and productivity grids a_grid and s_grid.
+% Policy:          Structure with effort h [n_a,2,n_s] from solve_model.
+% ModelMoments:    Scalar moments from the same baseline solution.
 % CompStatResults: Sweep structure from run_comparative_statics, or [].
 %
 % OUTPUTS:
@@ -29,19 +31,21 @@ layout = tiledlayout(n_mom,n_params_varied,'TileSpacing','compact','Padding','co
 ax = gobjects(n_mom,n_params_varied);
 
 for i_mom = 1:n_mom
-    baseline = CompStatResults.baseline_moments(i_mom);
+    moment_name = CompStatResults.moment_names{i_mom};
+    y0 = ModelMoments.(moment_name);
     target = CompStatResults.data_moments(i_mom);
 
     for i_param = 1:n_params_varied
         ax(i_mom,i_param) = nexttile(layout);
+        param_name = CompStatResults.param_names{i_param};
+        x0 = Params.(param_name);
         x = CompStatResults.param_grid(:,i_param);
         y = CompStatResults.moments(:,i_mom,i_param);
-        x0 = CompStatResults.baseline_params(i_param);
         y(~isfinite(y)) = NaN;
 
         plot(x,y,'Color',[0.05 0.36 0.68],'LineWidth',1.7,'DisplayName','Model')
         hold on
-        plot(x0,baseline,'o','MarkerSize',6,'MarkerEdgeColor','w', ...
+        plot(x0,y0,'o','MarkerSize',6,'MarkerEdgeColor','w', ...
             'MarkerFaceColor',[0.05 0.20 0.32],'DisplayName','Baseline')
         xline(x0,'--','Color',[0.35 0.38 0.42],'DisplayName','Baseline parameter')
         if isfinite(target)
@@ -52,10 +56,10 @@ for i_mom = 1:n_mom
         box off
 
         if i_mom == 1
-            title(CompStatResults.param_names{i_param},'Interpreter','none')
+            title(param_name,'Interpreter','none')
         end
         if i_param == 1
-            ylabel(CompStatResults.moment_names{i_mom},'Interpreter','none')
+            ylabel(moment_name,'Interpreter','none')
         end
     end
     linkaxes(ax(i_mom,:),'y')

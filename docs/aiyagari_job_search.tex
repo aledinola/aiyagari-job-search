@@ -784,27 +784,23 @@ In Part A of \texttt{main.m}, each row of \texttt{CompStat.param\_ranges} gives 
 \caption{Comparative statics around the baseline}\label{alg:sweep}
 \small
 \begin{algorithmic}[1]
-\State Check the parameter ranges and moment names. Read the baseline values.
+\State Check the parameter ranges and select the moments to report.
 \State Match each selected moment to its empirical target by name, where available.
 \For{each selected parameter}
   \State Construct an equally spaced grid with \texttt{CompStat.n\_points} values.
   \For{each grid point}
-    \If{the grid point equals the baseline parameter value}
-      \State Reuse the baseline moments.
-    \Else
-      \State Change only this parameter on a local copy of \texttt{Params}.
-      \State If changing $\rho_s$ or $\sigma_s$, rebuild the productivity grid and $\Gamma_s$ using \texttt{create\_grids}.
-      \State Obtain the model moments from Algorithm~\ref{alg:solve} without recalibrating.
-    \EndIf
+    \State Change only this parameter on a local copy of \texttt{Params}.
+    \State If changing $\rho_s$ or $\sigma_s$, rebuild the productivity grid and $\Gamma_s$ using \texttt{create\_grids}.
+    \State Obtain the model moments from Algorithm~\ref{alg:solve} without recalibrating.
     \State Store the selected moments by grid point, moment and parameter.
   \EndFor
 \EndFor
 \end{algorithmic}
 \end{algorithm}
 
-The function \texttt{run\_comparative\_statics} returns the grid, responses and reference values in \texttt{CompStatResults}. When varying $w$, we hold $b^U$ fixed in levels. The replacement rate therefore changes. Each experiment respects the impatience condition and the other parameter restrictions.
+The function \texttt{run\_comparative\_statics} solves the model at every grid point, including points that coincide with the baseline. It returns the parameter and moment names, grids, responses and available empirical targets in \texttt{CompStatResults}. When varying $w$, we hold $b^U$ fixed in levels. The replacement rate therefore changes. Each experiment respects the impatience condition and the other parameter restrictions.
 
-\textbf{Figures.} The function \texttt{make\_figures} plots the search policy and, when requested, the responses in one figure. Each row shows one moment on a common vertical scale. Each column varies one parameter. A marker identifies the baseline solution. Only targeted moments have a horizontal line for the empirical value.
+\textbf{Figures.} The function \texttt{make\_figures} plots the search policy and, when requested, the responses in one figure. Each row shows one moment on a common vertical scale. Each column varies one parameter. The function reads the baseline marker's coordinates by name from \texttt{Params} and \texttt{ModelMoments}. Only targeted moments have a horizontal line for the empirical value.
 
 \textbf{Tables.} The function \texttt{make\_tables} reports the baseline internal parameters, the fit of the calibration targets and all scalar model moments in three separate tables. The function \texttt{write\_results} exports CSV tables, PDF figures and optional \LaTeX{} fragments. The report supplies the captions and labels. Saving the baseline solution and the comparative statics array separately lets us regenerate these outputs without solving the model again.
 

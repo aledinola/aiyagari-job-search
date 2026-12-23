@@ -176,8 +176,7 @@ end
 %% 12. Optional comparative statics
 CompStatResults = [];
 if comparative_statics
-    CompStatResults = run_comparative_statics( ...
-        Params,Grids,Options,Calibration,CompStat,ModelMoments);
+    CompStatResults = run_comparative_statics(Params,Grids,Options,Calibration,CompStat);
 end
 
 %% ================================================================
@@ -195,7 +194,7 @@ fprintf('Q = %.6g, unemployment = %.4f, implied = %.4f\n', ...
 %% 14. Generate figures
 Figures = struct();
 if plot_results
-    Figures = make_figures(Grids,Policy,CompStatResults);
+    Figures = make_figures(Params,Grids,Policy,ModelMoments,CompStatResults);
 end
 
 %% 15. Save results
