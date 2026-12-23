@@ -26,6 +26,7 @@ addpath(genpath(fullfile(fileparts(root),'VFIToolkit-matlab')))
 calibrate    = false;    % true to fit the internal parameters
 plot_results = true;
 save_results = true;
+export_latex = false;   % also write tabular environments when saving
 
 %% 2. External parameters and normalization
 Params.beta    = 0.96^(1/12);       % remove this line to estimate beta below
@@ -166,7 +167,7 @@ end
 %% 13. Save results
 results = fullfile(root,'results');
 if save_results
-    write_results(Tables,Figures,results)
+    write_results(Tables,Figures,results,export_latex)
 
     % Keep the original table names available to existing MAT-file readers.
     parameter_report = Tables.Parameters;
