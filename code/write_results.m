@@ -120,5 +120,8 @@ end
 if isfield(Figures,'SearchEffort')
     exportgraphics(Figures.SearchEffort,fullfile(figure_dir,'search_effort.pdf'))
 end
+if isfield(Figures,'ComparativeStatics')
+    exportgraphics(Figures.ComparativeStatics,fullfile(figure_dir,'comparative_statics.pdf'))
+end
 
 end %end function

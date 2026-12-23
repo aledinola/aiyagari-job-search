@@ -3,13 +3,14 @@
 %
 % INPUTS:
 % Edit the switches, parameters, calibration rows, grids and numerical
-% settings in Part A (Sections 1-6). The script takes no arguments.
+% settings in Part A (Sections 1-7). The script takes no arguments.
 %
 % OUTPUTS:
 % The workspace contains the solution from solve_model, the scalar objective
 % Q and the three reports in Tables. With save_results enabled, the script
 % writes solution.mat and CSV tables under results. Enabling plot_results
-% as well saves the search effort figure.
+% as well saves the figures. Optional comparative statics return
+% CompStatResults and save comparative_statics.mat when saving is on.
 
 %% ================================================================
 %  PART A. MODEL SPECIFICATION AND COMPUTATIONAL SETTINGS
@@ -23,7 +24,11 @@ root = fileparts(pwd);
 addpath(fullfile(root,'external'))
 addpath(genpath(fullfile(fileparts(root),'VFIToolkit-matlab')))
 
-calibrate    = false;    % true to fit the internal parameters
+% Computational exercises
+calibrate           = false;
+comparative_statics = false;
+
+% Reporting
 plot_results = true;
 save_results = true;
 export_latex = false;   % also write tabular environments when saving
@@ -99,11 +104,33 @@ optimizer_options.MaxFunEvals = 300;
 optimizer_options.TolX        = 1e-4;
 optimizer_options.TolFun      = 1e-8;
 
+%% 7. Comparative statics settings
+CompStat.n_points = 11;
+
+% Vary any internal or external parameter. Bounds are in model units.
+CompStat.param_ranges = {
+    % Name       Lower       Upper
+    'kappa'       0.50        1.50
+    % 'beta'      0.9930      0.9978
+    % 'sigma'     1.00        4.00
+    % 'bU'        0.30        0.70
+    % 'eta'       1.20        3.00
+    };
+
+% Leave empty to plot all calibration targets in their original order.
+CompStat.moment_names = {
+    % 'pUE'
+    % 'wealthToIncome'
+    % 'U'
+    % 'consumption'
+    % 'meanSearchU'
+    };
+
 %% ================================================================
 %  PART B. SOLUTION AND CALIBRATION
 %  ================================================================
 
-%% 7. Prepare calibration inputs
+%% 8. Prepare calibration inputs
 Calibration = set_calibration(internal,targets,Params);
 Calibration.Optimizer = optimizer_options;
 
@@ -116,16 +143,16 @@ target_names_vec = Calibration.Targets.Name;
 data_moments_vec = Calibration.Targets.Target;
 weights_vec      = Calibration.Targets.Weight;
 
-%% 8. Construct grids
+%% 9. Construct grids
 Grids = create_grids(Params,Grids);    % the productivity process is fixed here
 
-%% 9. Solve at initial parameter values
+%% 10. Solve at initial parameter values
 theta = theta0;
 Params = update_params(Params,theta,internal_param_names);
 [ModelMoments,V,Policy,stationary_dist,Diagnostics] = solve_model(Params,Grids,Options);
 [Q,fit_table] = compute_distance(ModelMoments,target_names_vec,data_moments_vec,weights_vec);
 
-%% 10. Optional calibration
+%% 11. Optional calibration
 exitflag = [];
 if calibrate
     disp('Initial fit')
@@ -146,11 +173,18 @@ if calibrate
     [Q,fit_table] = compute_distance(ModelMoments,target_names_vec,data_moments_vec,weights_vec);
 end
 
+%% 12. Optional comparative statics
+CompStatResults = [];
+if comparative_statics
+    CompStatResults = run_comparative_statics( ...
+        Params,Grids,Options,Calibration,CompStat,ModelMoments);
+end
+
 %% ================================================================
 %  PART C. RESULTS
 %  ================================================================
 
-%% 11. Generate and display tables
+%% 13. Generate and display tables
 Tables = make_tables(Calibration,theta,ModelMoments,fit_table);
 disp(Tables.Parameters)
 disp(Tables.Fit)
@@ -158,13 +192,13 @@ disp(Diagnostics)
 fprintf('Q = %.6g, unemployment = %.4f, implied = %.4f\n', ...
     Q,ModelMoments.U,Diagnostics.impliedU)
 
-%% 12. Generate figures
+%% 14. Generate figures
 Figures = struct();
 if plot_results
-    Figures = make_figures(Grids,Policy);
+    Figures = make_figures(Grids,Policy,CompStatResults);
 end
 
-%% 13. Save results
+%% 15. Save results
 results = fullfile(root,'results');
 if save_results
     write_results(Tables,Figures,results,export_latex)
@@ -174,4 +208,7 @@ if save_results
     save(fullfile(results,'solution.mat'),'Params','Grids','Options','Calibration', ...
         'ModelMoments','V','Policy','stationary_dist','Diagnostics','Q', ...
         'Tables','fit_table','parameter_report','exitflag')
+    if comparative_statics
+        save(fullfile(results,'comparative_statics.mat'),'CompStatResults')
+    end
 end
