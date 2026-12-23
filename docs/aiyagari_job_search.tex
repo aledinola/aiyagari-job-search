@@ -593,14 +593,14 @@ Use unique, single-quoted names in each cell array. The function \texttt{set\_ca
 \State Specify grids, solver and optimizer options, comparative statics ranges and moments.
 \Statex \textbf{Part B. Solution and calibration}
 \State Call \texttt{set\_calibration(internal,targets,Params)} and add the optimizer settings to \texttt{Calibration}.
-\State Read \texttt{Calibration.Internal} into \texttt{internal\_param\_names}, \texttt{theta0}, \texttt{lb} and \texttt{ub}.
+\State Read \texttt{Calibration.Internal} into \texttt{internal\_param\_names\_vec}, \texttt{theta0\_vec}, \texttt{lb\_vec} and \texttt{ub\_vec}.
 \State Read \texttt{Calibration.Targets} into \texttt{target\_names\_vec}, \texttt{data\_moments\_vec} and \texttt{weights\_vec}.
 \State Call \texttt{create\_grids} to construct the grids for $a$, $h$, $\varepsilon$ and $s$, and the transition matrix $\Gamma_s$.
-\State Initialize \texttt{Params} with $\theta_0$ and \texttt{internal\_param\_names} using Algorithm~\ref{alg:update}.
+\State Set \texttt{theta\_vec} to $\theta_0$ and update \texttt{Params} by name using Algorithm~\ref{alg:update}.
 \State Solve the model using Algorithm~\ref{alg:solve} and check the initial solution.
 \State Evaluate the initial fit with \texttt{ModelMoments} and the three moment vectors (Algorithm~\ref{alg:distance}).
 \If{internal calibration is requested}
-  \State Minimize \eqref{eq:calibration-objective} from \texttt{theta0} with bounds \texttt{lb} and \texttt{ub}, using Algorithm~\ref{alg:objective} at each evaluation.
+  \State Minimize \eqref{eq:calibration-objective} from \texttt{theta0\_vec} with bounds \texttt{lb\_vec} and \texttt{ub\_vec} using Algorithm~\ref{alg:objective}.
   \State Inspect the exit flag and record the final objective value.
   \State Insert the returned vector $\widehat{\theta}$ into \texttt{Params} using Algorithm~\ref{alg:update}.
   \State Solve again at $\widehat{\theta}$, check the solution and recompute the fit.
@@ -648,11 +648,11 @@ Algorithm~\ref{alg:update} maps the entries of $\theta$ to the fields listed in 
 \caption{Update the parameter structure}\label{alg:update}
 \small
 \begin{algorithmic}[1]
-\Statex \textbf{Inputs}\quad Baseline \texttt{Params}, candidate vector $\theta$ and \texttt{internal\_param\_names}.
+\Statex \textbf{Inputs}\quad \texttt{Params}, candidate vector $\theta$ (\texttt{theta\_vec}) and \texttt{internal\_param\_names\_vec}.
 \State Copy \texttt{Params} into \texttt{ParamsLocal}.
-\State Check that $\theta$ has one entry for each name in \texttt{internal\_param\_names}.
+\State Check that $\theta$ has one entry for each name in \texttt{internal\_param\_names\_vec}.
 \For{each parameter $i=1,\ldots,N_\theta$}
-  \State Assign $\theta_i$ to the field of \texttt{ParamsLocal} named by \texttt{internal\_param\_names\{i\}}.
+  \State Assign $\theta_i$ to the field of \texttt{ParamsLocal} named by \texttt{internal\_param\_names\_vec\{i\}}.
 \EndFor
 \State \Return \texttt{ParamsLocal}.
 \end{algorithmic}

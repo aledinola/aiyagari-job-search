@@ -46,7 +46,7 @@ Params.lambda  = 1;                 % units of search effort
 Params.eta     = 2;                 % remove this line to estimate eta below
 
 %% 3. Internal parameters
-% Row i corresponds to theta(i).
+% Row i corresponds to theta_vec(i).
 % Use -Inf or Inf for an unrestricted bound.
 % The upper bound for beta keeps beta*(1+r) at or below 0.9995.
 internal = {
@@ -134,11 +134,13 @@ CompStat.moment_names = {
 Calibration = set_calibration(internal,targets,Params);
 Calibration.Optimizer = optimizer_options;
 
-internal_param_names = Calibration.Internal.Name;
-theta0               = Calibration.Internal.Initial;
-lb                   = Calibration.Internal.Lower;
-ub                   = Calibration.Internal.Upper;
+% Internal parameters
+internal_param_names_vec = Calibration.Internal.Name;
+theta0_vec               = Calibration.Internal.Initial;
+lb_vec                   = Calibration.Internal.Lower;
+ub_vec                   = Calibration.Internal.Upper;
 
+% Calibration targets
 target_names_vec = Calibration.Targets.Name;
 data_moments_vec = Calibration.Targets.Target;
 weights_vec      = Calibration.Targets.Weight;
@@ -147,8 +149,8 @@ weights_vec      = Calibration.Targets.Weight;
 Grids = create_grids(Params,Grids);    % the productivity process is fixed here
 
 %% 10. Solve at initial parameter values
-theta = theta0;
-Params = update_params(Params,theta,internal_param_names);
+theta_vec = theta0_vec;
+Params = update_params(Params,theta_vec,internal_param_names_vec);
 [ModelMoments,V,Policy,stationary_dist,Diagnostics] = solve_model(Params,Grids,Options);
 [Q,fit_table] = compute_distance(ModelMoments,target_names_vec,data_moments_vec,weights_vec);
 
@@ -160,15 +162,17 @@ if calibrate
     if ~isfinite(Q)
         error('Check the initial fit and the mass of each targeted group.')
     end
-    objective = @(x) objective_function(x,Params,Grids,Options,Calibration);
-    [theta,q_min,exitflag] = fminsearchbnd(objective,theta0,lb,ub,Calibration.Optimizer);
+    objective = @(theta_vec) objective_function( ...
+        theta_vec,Params,Grids,Options,Calibration);
+    [theta_vec,q_min,exitflag] = fminsearchbnd( ...
+        objective,theta0_vec,lb_vec,ub_vec,Calibration.Optimizer);
     fprintf('Optimizer exit flag = %d, objective = %.6g\n',exitflag,q_min)
     if exitflag <= 0
         warning('The optimizer did not converge. The results below are provisional.')
     end
 
     % Recover the policies and distribution at the returned parameter vector.
-    Params = update_params(Params,theta,internal_param_names);
+    Params = update_params(Params,theta_vec,internal_param_names_vec);
     [ModelMoments,V,Policy,stationary_dist,Diagnostics] = solve_model(Params,Grids,Options);
     [Q,fit_table] = compute_distance(ModelMoments,target_names_vec,data_moments_vec,weights_vec);
 end
@@ -184,7 +188,7 @@ end
 %  ================================================================
 
 %% 13. Generate and display tables
-Tables = make_tables(Calibration,theta,ModelMoments,fit_table);
+Tables = make_tables(Calibration,theta_vec,ModelMoments,fit_table);
 disp(Tables.Parameters)
 disp(Tables.Fit)
 disp(Diagnostics)

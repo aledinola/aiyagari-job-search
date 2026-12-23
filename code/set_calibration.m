@@ -22,27 +22,27 @@ if isempty(targets) || size(targets,2) ~= 3
 end
 
 %% 1. Internal parameters
-param_names = internal(:,1);
-initial     = cell2mat(internal(:,2));
-lower_bound = cell2mat(internal(:,3));
-upper_bound = cell2mat(internal(:,4));
+internal_param_names_vec = internal(:,1);
+theta0_vec               = cell2mat(internal(:,2));
+lb_vec                   = cell2mat(internal(:,3));
+ub_vec                   = cell2mat(internal(:,4));
 
-if numel(unique(param_names)) ~= numel(param_names)
+if numel(unique(internal_param_names_vec)) ~= numel(internal_param_names_vec)
     error('Internal parameter names must be unique.')
 end
-conflicting_names = param_names(isfield(Params,param_names));
-if ~isempty(conflicting_names)
+conflicting_names_vec = internal_param_names_vec(isfield(Params,internal_param_names_vec));
+if ~isempty(conflicting_names_vec)
     error('Parameters listed in both Params and internal: %s. Specify each in only one place.', ...
-        strjoin(conflicting_names,', '))
+        strjoin(conflicting_names_vec,', '))
 end
-if ~isequal(size(initial),size(lower_bound),size(upper_bound),size(param_names))
+if ~isequal(size(theta0_vec),size(lb_vec),size(ub_vec),size(internal_param_names_vec))
     error('Specify one initial guess and two bounds per parameter.')
 end
-if ~all(isfinite(initial) & lower_bound <= initial & initial <= upper_bound)
+if ~all(isfinite(theta0_vec) & lb_vec <= theta0_vec & theta0_vec <= ub_vec)
     error('Initial guesses must be finite and within their bounds.')
 end
 
-Calibration.Internal = table(param_names,initial,lower_bound,upper_bound, ...
+Calibration.Internal = table(internal_param_names_vec,theta0_vec,lb_vec,ub_vec, ...
     'VariableNames',{'Name','Initial','Lower','Upper'});
 
 %% 2. Calibration targets

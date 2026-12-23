@@ -64,17 +64,21 @@ In Part B, Section 8 calls [set_calibration](code/set_calibration.m) to validate
 
 Specify each parameter once, either as a fixed field of `Params` or as a row of `internal`. If a name appears in both places, `set_calibration` stops before solving and lists the conflicting names, even when `calibrate = false`.
 
-Use single quotes for names in both cell arrays, such as `'kappa'` and `'pUE'`. Each `Name` column is a cell array of character vectors. Use `internal_param_names{i}` and `target_names_vec{j}` to retrieve individual field names.
+Use single quotes for names in both cell arrays, such as `'kappa'` and `'pUE'`. Each `Name` column is a cell array of character vectors. Use `internal_param_names_vec{i}` and `target_names_vec{j}` to retrieve individual field names.
+
+The numeric vector `theta0_vec` holds the initial guesses. The current parameter vector `theta_vec` starts at `theta0_vec` and keeps that value when calibration is off. The bounds `lb_vec` and `ub_vec` follow the same parameter order.
 
 ```matlab
 Calibration = set_calibration(internal,targets,Params);
 Calibration.Optimizer = optimizer_options;
 
-internal_param_names = Calibration.Internal.Name;
-theta0               = Calibration.Internal.Initial;
-lb                   = Calibration.Internal.Lower;
-ub                   = Calibration.Internal.Upper;
+% Internal parameters
+internal_param_names_vec = Calibration.Internal.Name;
+theta0_vec               = Calibration.Internal.Initial;
+lb_vec                   = Calibration.Internal.Lower;
+ub_vec                   = Calibration.Internal.Upper;
 
+% Calibration targets
 target_names_vec = Calibration.Targets.Name;
 data_moments_vec = Calibration.Targets.Target;
 weights_vec      = Calibration.Targets.Weight;
