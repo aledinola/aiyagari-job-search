@@ -8,7 +8,7 @@ Read README.md and the relevant sections of docs/aiyagari_job_search.tex before 
 - Preserve the baseline Params when evaluating a candidate. Update a local copy by field name. Keep parameter and moment order independent.
 - Treat all calibration inputs as illustrative unless a source is documented. Do not interpret an optimizer exit flag as evidence of identification.
 - Keep the VFI Toolkit external. Retain the license with fminsearchbnd.
-- Track the baseline search effort PDF and the parameter, fit and model moments CSVs from a run with `calibrate = false`. Keep MAT files, logs and temporary results out of Git.
+- Commit and push all model outputs under `results/` to GitHub. The only exception is `.mat` files. This applies to new output formats and subfolders, including LaTeX tables and comparative statics figures.
 - Recompile and check the PDF when changing the note.
 - When testing, start with a single solve and inspect Section 12.8 diagnostics. State which checks ran and whether MATLAB and a compatible GPU were available.
 
@@ -36,7 +36,7 @@ Read README.md and the relevant sections of docs/aiyagari_job_search.tex before 
 - Change one parameter at a time on a local copy of the solved baseline. Hold the remaining parameter values fixed and rebuild dependent grids when needed. Do not recalibrate inside a sweep.
 - Preserve array order (grid point, moment, parameter) and plot moments in rows and parameters in columns. Match empirical values by name and omit target lines for untargeted moments.
 - Keep table creation, plotting and export independent of the solver. Check that the saved solution and matching comparative statics file suffice to regenerate reports.
-- Track `results/figures/comparative_statics.pdf` from the three-parameter example in the README. Keep other experiment PDFs, generated LaTeX fragments and MAT files local. Restore the default switches after running the example.
+- Put temporary test scripts, logs, build files and duplicate verification runs in the local `scratch/` directory. Restore the default switches after running the comparative statics example.
 
 ## Extending the calibration
 

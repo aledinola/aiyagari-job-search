@@ -31,7 +31,9 @@ All three tables describe the solution at the initial parameters, or the final s
 | `save_results` | true | Write three CSVs, `solution.mat`, available PDF figures and any comparative statics array |
 | `export_latex` | false | Also write three LaTeX fragments when saving |
 
-Saving overwrites the files for the active exercises. Turning an exercise or export off leaves its previous files in place. After calibration, restore the defaults and rerun `main` before publishing baseline results.
+Publish every file under [results/](results/) to GitHub except `.mat` files. Keep temporary test runs and build files in the local `scratch/` directory. Saving overwrites the files for the active exercises. Turning an exercise or export off leaves its previous files in place.
+
+**LaTeX tables** · [Parameters](results/latex/parameters.tex) · [Fit](results/latex/fit.tex) · [All model moments](results/latex/model_moments.tex)
 
 ## Grid settings
 
@@ -161,7 +163,7 @@ After optimization, the main script solves again at the returned parameters to r
 | [code/write_results.m](code/write_results.m) | Export CSV files, LaTeX fragments and PDF figures |
 | [docs/](docs/) | Model, identification discussion and pseudocode |
 | [external/](external/) | Bounded Nelder–Mead optimizer and license |
-| [results/](results/) | Baseline figure and CSV tables, plus the locally saved solution |
+| [results/](results/) | Published figures, CSV tables, LaTeX fragments and other model outputs. MAT files stay local. |
 
 ### Solver interface
 
