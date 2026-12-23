@@ -8,9 +8,20 @@ Read README.md and the relevant sections of docs/aiyagari_job_search.tex before 
 - Preserve the baseline Params when evaluating a candidate. Update a local copy by field name. Keep parameter and moment order independent.
 - Treat all calibration inputs as illustrative unless a source is documented. Do not interpret an optimizer exit flag as evidence of identification.
 - Keep the VFI Toolkit external. Retain the license with fminsearchbnd.
+- After completing and testing a major change, commit and push all relevant changes to GitHub unless explicitly instructed otherwise.
 - Commit and push all model outputs under `results/` to GitHub. The only exception is `.mat` files. This applies to new output formats and subfolders, including LaTeX tables and comparative statics figures.
 - Recompile and check the PDF when changing the note.
 - When testing, start with a single solve and inspect Section 12.8 diagnostics. State which checks ran and whether MATLAB and a compatible GPU were available.
+
+## Simplicity and refactoring
+
+- Prefer the simplest correct implementation that satisfies the current requirements. Prioritize readability and make the economic and computational logic easy to follow.
+- Before extending existing functionality, consider whether the existing implementation can be simplified, replaced or removed.
+- Avoid unnecessary abstractions, helper functions, configuration switches, defensive checks and backward-compatibility mechanisms introduced for hypothetical future requirements.
+- When replacing an implementation, remove obsolete code, redundant arguments and intermediate variables that are no longer needed.
+- During dedicated refactoring sessions, actively reconsider the existing architecture. Question whether each function, argument, data structure and computational step still serves a useful purpose.
+- Prefer explicit, straightforward code when it is easier to understand. Simplicity does not necessarily mean fewer lines of code.
+- Preserve numerical correctness, economically meaningful validation and required interfaces. Verify that refactoring preserves the intended behavior.
 
 ## Consistency between the model note and MATLAB code
 
