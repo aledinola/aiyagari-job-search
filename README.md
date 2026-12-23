@@ -89,6 +89,8 @@ weights_vec      = Calibration.Targets.Weight;
 
 ## Comparative statics
 
+[View the nine-panel comparative statics figure (PDF)](results/figures/comparative_statics.pdf)
+
 Set `comparative_statics = true`. Section 7 is independent of the calibration lists. Select any scalar parameter from the completed `Params` structure and any scalar moment from `ModelMoments`. For a quick check using the default baseline, try
 
 ```matlab

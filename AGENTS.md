@@ -36,7 +36,7 @@ Read README.md and the relevant sections of docs/aiyagari_job_search.tex before 
 - Change one parameter at a time on a local copy of the solved baseline. Hold the remaining parameter values fixed and rebuild dependent grids when needed. Do not recalibrate inside a sweep.
 - Preserve array order (grid point, moment, parameter) and plot moments in rows and parameters in columns. Match empirical values by name and omit target lines for untargeted moments.
 - Keep table creation, plotting and export independent of the solver. Check that the saved solution and matching comparative statics file suffice to regenerate reports.
-- Keep experiment PDFs, generated LaTeX fragments and MAT files local. Use the default switches for published results.
+- Track `results/figures/comparative_statics.pdf` from the three-parameter example in the README. Keep other experiment PDFs, generated LaTeX fragments and MAT files local. Restore the default switches after running the example.
 
 ## Extending the calibration
 

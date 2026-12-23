@@ -16,11 +16,12 @@ slprj/
 *.toc
 *.lof
 *.lot
-# Publish the baseline figure and tables only.
+# Publish the baseline tables and both model figures.
 /results/**/*
 !/results/figures/
 !/results/tables/
 !/results/figures/search_effort.pdf
+!/results/figures/comparative_statics.pdf
 !/results/tables/parameters.csv
 !/results/tables/fit.csv
 !/results/tables/model_moments.csv
