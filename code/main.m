@@ -7,9 +7,9 @@
 %
 % OUTPUTS:
 % The workspace contains the solution from solve_model, the scalar objective
-% Q and the tables fit_table and parameter_report. With save_results enabled,
-% the script writes solution.mat and CSV tables under results. Enabling
-% plot_results as well saves the search effort figure.
+% Q and the three reports in Tables. With save_results enabled, the script
+% writes solution.mat and CSV tables under results. Enabling plot_results
+% as well saves the search effort figure.
 
 %% ================================================================
 %  PART A. MODEL SPECIFICATION AND COMPUTATIONAL SETTINGS
@@ -149,32 +149,28 @@ end
 %  PART C. RESULTS
 %  ================================================================
 
-%% 11. Display parameters, moments and diagnostics
-parameter_report = Calibration.Internal;
-parameter_report.FinalValue = theta;
-disp(parameter_report)
-disp(fit_table)
+%% 11. Generate and display tables
+Tables = make_tables(Calibration,theta,ModelMoments,fit_table);
+disp(Tables.Parameters)
+disp(Tables.Fit)
 disp(Diagnostics)
 fprintf('Q = %.6g, unemployment = %.4f, implied = %.4f\n', ...
     Q,ModelMoments.U,Diagnostics.impliedU)
 
 %% 12. Generate figures
+Figures = struct();
 if plot_results
-    effort_figure = figure('Color','w');
-    plot(Grids.a_grid,squeeze(Policy.h(:,1,:)),'LineWidth',1.4)
-    xlabel('Assets')
-    ylabel('Search effort when unemployed')
-    legend(compose('s = %.2f',gather(Grids.s_grid)),'Location','best')
+    Figures = make_figures(Grids,Policy);
 end
 
 %% 13. Save results
 results = fullfile(root,'results');
 if save_results
-    if plot_results
-        exportgraphics(effort_figure,fullfile(results,'figures','search_effort.pdf'))
-    end
-    writetable(parameter_report,fullfile(results,'tables','parameters.csv'))
-    writetable(fit_table,fullfile(results,'tables','fit.csv'))
+    write_results(Tables,Figures,results)
+
+    % Keep the original table names available to existing MAT-file readers.
+    parameter_report = Tables.Parameters;
     save(fullfile(results,'solution.mat'),'Params','Grids','Options','Calibration', ...
-        'ModelMoments','V','Policy','stationary_dist','Diagnostics','Q','fit_table','parameter_report','exitflag')
+        'ModelMoments','V','Policy','stationary_dist','Diagnostics','Q', ...
+        'Tables','fit_table','parameter_report','exitflag')
 end
