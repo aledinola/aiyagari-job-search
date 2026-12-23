@@ -8,7 +8,7 @@ Read README.md and the relevant sections of docs/aiyagari_job_search.tex before 
 - Preserve the baseline Params when evaluating a candidate. Update a local copy by field name. Keep parameter and moment order independent.
 - Treat all calibration inputs as illustrative unless a source is documented. Do not interpret an optimizer exit flag as evidence of identification.
 - Keep the VFI Toolkit external. Retain the license with fminsearchbnd.
-- Track the baseline search effort PDF and the parameter and fit CSVs from a run with `calibrate = false`. Keep MAT files, logs and temporary results out of Git.
+- Track the baseline search effort PDF and the parameter, fit and model moments CSVs from a run with `calibrate = false`. Keep MAT files, logs and temporary results out of Git.
 - Recompile and check the PDF when changing the note.
 - When testing, start with a single solve and inspect Section 12.8 diagnostics. State which checks ran and whether MATLAB and a compatible GPU were available.
 
@@ -29,6 +29,14 @@ Read README.md and the relevant sections of docs/aiyagari_job_search.tex before 
   unless explicitly stated otherwise. Do not flag differences in these
   specifications as inconsistencies or automatically synchronize them
   between the note and the code.
+
+## Comparative statics and reporting
+
+- Keep Section 7 of `main.m` independent of the calibration lists. Select internal or external parameters by name and use all targets only when the moment list is empty.
+- Change one parameter at a time on a local copy of the solved baseline. Hold the remaining parameter values fixed and rebuild dependent grids when needed. Do not recalibrate inside a sweep.
+- Preserve array order (grid point, moment, parameter) and plot moments in rows and parameters in columns. Match empirical values by name and omit target lines for untargeted moments.
+- Keep table creation, plotting and export independent of the solver. Check that the saved solution and matching comparative statics file suffice to regenerate reports.
+- Keep experiment PDFs, generated LaTeX fragments and MAT files local. Use the default switches for published results.
 
 ## Extending the calibration
 

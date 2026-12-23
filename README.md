@@ -19,11 +19,21 @@ main
 
 The default run solves once at the initial parameter vector with `calibrate = false`. Inspect the numerical diagnostics before fitting any targets.
 
-**Baseline results** · [Search effort by assets and productivity (PDF)](results/figures/search_effort.pdf) · [Parameters (CSV)](results/tables/parameters.csv) · [Fit (CSV)](results/tables/fit.csv)
+**Baseline results** · [Search effort by assets and productivity (PDF)](results/figures/search_effort.pdf) · [Parameters (CSV)](results/tables/parameters.csv) · [Fit (CSV)](results/tables/fit.csv) · [All model moments (CSV)](results/tables/model_moments.csv)
 
-With `save_results = true`, each run overwrites the local tables and `solution.mat`. Set `plot_results = true` as well to save the figure. After a calibration run, restore the baseline settings and rerun `main` before committing results. Git ignores `solution.mat`, logs and temporary results.
+All three tables describe the solution at the initial parameters, or the final solution when calibration is enabled. `Tables.Parameters` gives internal parameter values and bounds, `Tables.Fit` covers calibration targets, and `Tables.ModelMoments` includes every scalar moment. The first two are also available as `parameter_report` and `fit_table` in `solution.mat`.
 
-When loading a new `solution.mat`, use `stationary_dist`, `fit_table` and `parameter_report` for the stationary distribution and the two report tables. Structure names and fields are unchanged.
+| Switch in Section 1 | Default | Effect |
+| --- | --- | --- |
+| `calibrate` | false | Estimate the internal parameters before any comparative statics |
+| `comparative_statics` | false | Vary one parameter at a time using Section 7 |
+| `plot_results` | true | Draw the search policy and any comparative statics |
+| `save_results` | true | Write three CSVs, `solution.mat`, available PDF figures and any comparative statics array |
+| `export_latex` | false | Also write three LaTeX fragments when saving |
+
+Saving overwrites the files for the active exercises. Turning an exercise or export off leaves its previous files in place. After calibration, restore the defaults and rerun `main` before publishing baseline results.
+
+## Grid settings
 
 Set the grid bounds in Section 5 of [main.m](code/main.m). The asset grid runs from `a_min` to `a_max`, with more points near the borrowing limit. The baseline sets `a_min = 0`. A negative value allows borrowing. The effort grid is evenly spaced from `h_min` to `h_max`. Keep `h_min = 0` so employed workers can choose zero effort.
 
@@ -48,7 +58,7 @@ Edit Part A of [main.m](code/main.m). Section 1 sets the switches and Section 2 
 | Estimate curvature too | Keep calibration on. Remove the fixed `Params.eta` line and uncomment the `eta`, `pUEpoor` and `pUErich` rows. |
 | Change the normalization | In the baseline, replace `Params.lambda = 1` with `Params.kappa = 1` and change the internal parameter name from `'kappa'` to `'lambda'`. |
 
-In Part B, Section 7 calls [set_calibration](code/set_calibration.m) to validate the rows and build `Calibration.Internal` and `Calibration.Targets`. The script adds the optimizer settings and extracts the columns as vectors. The internal parameter table determines the order of the candidate vector, initial guesses and bounds. The target table independently pairs each model moment with its data value and weight. Pass its three columns to the distance function in the same order.
+In Part B, Section 8 calls [set_calibration](code/set_calibration.m) to validate the rows and build `Calibration.Internal` and `Calibration.Targets`. The script adds the optimizer settings and extracts the columns as vectors. The internal parameter table determines the order of the candidate vector, initial guesses and bounds. The target table independently pairs each model moment with its data value and weight. Pass its three columns to the distance function in the same order.
 
 Specify each parameter once, either as a fixed field of `Params` or as a row of `internal`. If a name appears in both places, `set_calibration` stops before solving and lists the conflicting names, even when `calibrate = false`.
 
@@ -77,6 +87,49 @@ weights_vec      = Calibration.Targets.Weight;
 
 **What stays fixed.** The script builds the asset, effort and productivity grids once. Keep the two parameters of the productivity process external when using this setup. The solver rebuilds the employment transition matrix at each effort point on every call, so changes in `lambda` or `delta` take effect immediately.
 
+## Comparative statics
+
+Set `comparative_statics = true`. Section 7 is independent of the calibration lists. Select any scalar parameter from the completed `Params` structure and any scalar moment from `ModelMoments`. For a quick check using the default baseline, try
+
+```matlab
+CompStat.n_points = 3;
+CompStat.param_ranges = {
+    'kappa'    0.80    1.20
+    'bU'       0.40    0.60
+    'rho_s'    0.96    0.98
+    };
+CompStat.moment_names = {'pUE','wealthToIncome','U'};
+```
+
+The ranges are finite levels in model units. An empty `CompStat.moment_names = {}` selects all calibration targets in order. Each point changes one parameter and holds the rest fixed, including benefits when the wage changes. The solver uses the initial or calibrated baseline, without re-estimating any parameters. Varying `rho_s` or `sigma_s` rebuilds the productivity process. A point matching the baseline reuses the baseline solution.
+
+In `results/comparative_statics.mat`, `CompStatResults.moments(i_point,i_mom,i_param)` matches `param_grid(i_point,i_param)`. The example produces a 3 × 3 × 3 array and one figure with three moment rows and three parameter columns. Each row uses the same vertical scale. Only targeted moments have an empirical line. Compare responses over economically meaningful ranges and check grid sensitivity before drawing conclusions about identification.
+
+## Reuse saved results
+
+From `code/`, regenerate reports without solving the model. Use the comparative statics file from the same baseline or leave `CompStatResults` empty.
+
+```matlab
+results = fullfile(fileparts(pwd),'results');
+load(fullfile(results,'solution.mat'),'Tables','Grids','Policy')
+CompStatResults = [];
+% load(fullfile(results,'comparative_statics.mat'),'CompStatResults')
+Figures = make_figures(Grids,Policy,CompStatResults);
+write_results(Tables,Figures,results,true)
+```
+
+Passing `struct()` instead of figure handles skips PDF export. With LaTeX export enabled, MATLAB writes `parameters.tex`, `fit.tex` and `model_moments.tex` under `results/latex/`. Each contains only a `tabular` environment. Use `\usepackage{booktabs}` in the preamble and set the caption, label and size in your document. For example, from `docs/`
+
+```latex
+\begin{table}[htbp]
+    \centering
+    \caption{Model fit}
+    \label{tab:model-fit}
+    \small
+    \input{../results/latex/fit.tex}
+\end{table}
+```
+
 ## Following the algorithms
 
 [Algorithm 1](code/main.m) solves the model first at the initial guesses. During calibration, [Algorithm 5](code/objective_function.m) calls three functions in order.
@@ -100,6 +153,10 @@ After optimization, the main script solves again at the returned parameters to r
 | [code/objective_function.m](code/objective_function.m) | Evaluate a candidate without changing the baseline |
 | [code/compute_distance.m](code/compute_distance.m) | Match moments by name and report each contribution |
 | [code/check_solution.m](code/check_solution.m) | Check mass, feasibility, flows, unemployment and grid boundaries |
+| [code/run_comparative_statics.m](code/run_comparative_statics.m) | Vary parameters and collect selected moments |
+| [code/make_tables.m](code/make_tables.m) | Assemble the three baseline reports |
+| [code/make_figures.m](code/make_figures.m) | Plot policy and comparative statics from saved arrays |
+| [code/write_results.m](code/write_results.m) | Export CSV files, LaTeX fragments and PDF figures |
 | [docs/](docs/) | Model, identification discussion and pseudocode |
 | [external/](external/) | Bounded Nelder–Mead optimizer and license |
 | [results/](results/) | Baseline figure and CSV tables, plus the locally saved solution |

@@ -510,7 +510,7 @@ We calibrate $(\kappa,\beta)$ jointly to match the average monthly U--E rate and
 
 \subsection{Code structure}
 
-We solve for a stationary partial equilibrium at given prices $r$ and $w$. The main script uses the same solver for a single evaluation and for each candidate during calibration.
+We solve for a stationary partial equilibrium at given prices $r$ and $w$. The same solver evaluates the baseline, calibration candidates and comparative statics. Section~\ref{sec:sweeps} describes the additional routines for comparative statics and reporting.
 
 \begin{center}
 \small
@@ -587,10 +587,10 @@ Use unique, single-quoted names in each cell array. The function \texttt{set\_ca
 \small
 \begin{algorithmic}[1]
 \Statex \textbf{Part A. Model specification and computational settings}
-\State Choose whether to calibrate, plot and save results. Set external parameters, prices and normalizations.
+\State Set the exercise and reporting switches, external parameters, prices and normalizations.
 \State Enter each parameter name, initial guess and bounds in \texttt{internal}.
 \State Enter each moment name, data value and weight in \texttt{targets}.
-\State Specify grids, numerical tolerances, iteration limits and optimizer options.
+\State Specify grids, solver and optimizer options, comparative statics ranges and moments.
 \Statex \textbf{Part B. Solution and calibration}
 \State Call \texttt{set\_calibration(internal,targets,Params)} and add the optimizer settings to \texttt{Calibration}.
 \State Read \texttt{Calibration.Internal} into \texttt{internal\_param\_names}, \texttt{theta0}, \texttt{lb} and \texttt{ub}.
@@ -605,15 +605,16 @@ Use unique, single-quoted names in each cell array. The function \texttt{set\_ca
   \State Insert the returned vector $\widehat{\theta}$ into \texttt{Params} using Algorithm~\ref{alg:update}.
   \State Solve again at $\widehat{\theta}$, check the solution and recompute the fit.
 \EndIf
+\State If requested, run comparative statics around the last solution (Algorithm~\ref{alg:sweep}).
 \Statex \textbf{Part C. Results}
-\State Report parameters, model fit, individual contributions and numerical diagnostics.
-\State Plot search effort and save results according to the switches in Part A.
+\State Build the parameter, fit and model moment tables. Display the fit and diagnostics.
+\State Generate figures and save results according to the switches in Part A.
 \end{algorithmic}
 \end{algorithm}
 
 \subsection{Model solver}
 
-At each evaluation, \texttt{solve\_model} constructs the $2\times 2\times N_h$ array \texttt{pi\_semiz}. Its $i$th slice is $\Gamma_\varepsilon(h_i)$ from \eqref{eq:transition-epsilon}. The first two dimensions index current and future employment, each ordered as $(0,1)$. Both Toolkit routines use the same array, including when $\lambda$ or $\delta$ changes.
+At every call, \texttt{solve\_model} rebuilds \texttt{pi\_semiz} for both Toolkit routines. Slice $i$ is $\Gamma_\varepsilon(h_i)$ from \eqref{eq:transition-epsilon}, with rows and columns ordered as $(0,1)$ for current and future employment.
 
 \begin{algorithm}[H]
 \caption{Solve the model at a given parameter vector}\label{alg:solve}
@@ -733,7 +734,7 @@ To assess identification numerically, we vary each internal parameter in turn an
 
 \subsection{Computational workflow}
 
-Figure~\ref{fig:calibration-workflow} shows the calibration loop. Each candidate uses a local copy of the parameters. The main script applies the final vector to its own copy and solves the model once more to retain the policies and distribution at that vector.
+Figure~\ref{fig:calibration-workflow} shows how the main script selects the baseline. With calibration off, it retains the initial solution. Otherwise, it solves once more at the returned vector. Each subsequent experiment starts from this same baseline.
 
 \begin{figure}[H]
 \centering
@@ -750,9 +751,17 @@ Figure~\ref{fig:calibration-workflow} shows the calibration loop. Each candidate
   \node[block,below=8mm of upd] (solve) {Solve the model\\Algorithm~\ref{alg:solve}};
   \node[block,below=of solve] (dist) {Compute $Q(\theta)$\\Algorithm~\ref{alg:distance}};
   \node[diamond,aspect=2.25,draw=black!65,align=center,inner sep=1.8pt,
-    font=\small,fill=black!3] (test) at (opt |- dist) {Converged?};
-  \node[main] (finish) at (setup |- dist) {Solve at $\widehat{\theta}$, check\\and report results};
+    font=\small,fill=black!3] (test) at (opt |- dist) {Stop?};
+  \node[main] (finish) at (setup |- dist) {Solve at $\widehat{\theta}$ and\\check the solution};
+  \node[main,below=of finish] (base) {Retain baseline\\solution};
+  \node[block,right=of base] (sweep) {Optional comparative\\statics};
+  \node[main,right=of sweep] (output) {Generate tables\\and figures};
   \draw[arrow] (setup) -- (opt);
+  \draw[arrow] (finish) -- (base);
+  \draw[arrow] (setup.west) -- ++(-5mm,0) |- (base.west);
+  \node[lab,rotate=90] at ([xshift=-5mm]finish.west) {Skip calibration};
+  \draw[arrow] (base) -- (sweep);
+  \draw[arrow] (sweep) -- (output);
   \draw[arrow] (opt) -- (upd);
   \draw[arrow] (upd) -- (solve);
   \draw[arrow] (solve) -- (dist);
@@ -760,9 +769,44 @@ Figure~\ref{fig:calibration-workflow} shows the calibration loop. Each candidate
   \draw[arrow] (test.north) -- node[lab,right] {No} (opt.south);
   \draw[arrow] (test.west) -- node[lab,above] {Yes} (finish.east);
 \end{tikzpicture}
-\caption{Internal calibration at fixed prices. If an iteration limit is reached before convergence, record the exit status and inspect the candidate before interpreting the fit.}
+\caption{Solution and reporting at fixed prices. The optimizer stops at convergence or an iteration or evaluation limit. Treat results as provisional if it fails to converge.}
 \label{fig:calibration-workflow}
 \end{figure}
+
+\clearpage
+\subsection{Comparative statics and reporting}\label{sec:sweeps}
+
+The calibration selects the parameters to estimate and the empirical moments to match. Comparative statics answer a separate question. Holding the remaining parameters fixed, how do model predictions respond when we change one parameter? For example, even if we estimate only $\kappa$ from the U--E rate, we can examine how unemployment benefits affect liquid wealth and unemployment.
+
+In Part A of \texttt{main.m}, each row of \texttt{CompStat.param\_ranges} gives the name of an internal or external parameter and two finite bounds in model units. These ranges are independent of the bounds used by the optimizer. The list \texttt{CompStat.moment\_names} selects any scalar moments in the order we wish to plot them. An empty list selects all calibration targets in their original order.
+
+\begin{algorithm}[H]
+\caption{Comparative statics around the baseline}\label{alg:sweep}
+\small
+\begin{algorithmic}[1]
+\State Check the parameter ranges and moment names. Read the baseline values.
+\State Match each selected moment to its empirical target by name, where available.
+\For{each selected parameter}
+  \State Construct an equally spaced grid with \texttt{CompStat.n\_points} values.
+  \For{each grid point}
+    \If{the grid point equals the baseline parameter value}
+      \State Reuse the baseline moments.
+    \Else
+      \State Change only this parameter on a local copy of \texttt{Params}.
+      \State If changing $\rho_s$ or $\sigma_s$, rebuild the productivity grid and $\Gamma_s$ using \texttt{create\_grids}.
+      \State Obtain the model moments from Algorithm~\ref{alg:solve} without recalibrating.
+    \EndIf
+    \State Store the selected moments by grid point, moment and parameter.
+  \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+The function \texttt{run\_comparative\_statics} returns the grid, responses and reference values in \texttt{CompStatResults}. When varying $w$, we hold $b^U$ fixed in levels. The replacement rate therefore changes. Each experiment respects the impatience condition and the other parameter restrictions.
+
+\textbf{Figures.} The function \texttt{make\_figures} plots the search policy and, when requested, the responses in one figure. Each row shows one moment on a common vertical scale. Each column varies one parameter. A marker identifies the baseline solution. Only targeted moments have a horizontal line for the empirical value.
+
+\textbf{Tables.} The function \texttt{make\_tables} reports the baseline internal parameters, the fit of the calibration targets and all scalar model moments in three separate tables. The function \texttt{write\_results} exports CSV tables, PDF figures and optional \LaTeX{} fragments. The report supplies the captions and labels. Saving the baseline solution and the comparative statics array separately lets us regenerate these outputs without solving the model again.
 
 \section*{References}
 \begin{itemize}[leftmargin=0pt,label={},itemsep=5pt]
