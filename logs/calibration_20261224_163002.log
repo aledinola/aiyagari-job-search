@@ -1,0 +1,84 @@
+Model solution time = 0.80 seconds
+Initial fit
+           Name           Target     Model     RelativeDeviation    Weight    Contribution
+    __________________    ______    _______    _________________    ______    ____________
+
+    {'pUE'           }      0.3      0.5214           0.738           1          0.54464
+    {'wealthToIncome'}     0.32     0.35265         0.10204           1         0.010412
+
+
+ Iteration   Func-count         f(x)         Procedure
+     0            1         0.555052
+     1            3         0.501487         initial simplex
+     2            4         0.501487         reflect
+     3            6         0.469496         expand
+     4            8         0.339815         expand
+     5            9         0.339815         reflect
+     6           11         0.186596         expand
+     7           13         0.186596         contract inside
+     8           15        0.0802246         expand
+     9           17        0.0727324         reflect
+    10           19       0.00889301         reflect
+    11           20       0.00889301         reflect
+    12           22       0.00419455         reflect
+    13           24       0.00419455         contract outside
+    14           26       0.00241928         contract inside
+    15           28       0.00241928         contract outside
+    16           30       0.00100929         contract inside
+    17           32       0.00100929         contract inside
+    18           34       0.00100929         contract inside
+    19           36      0.000336333         reflect
+    20           38      0.000197855         contract inside
+    21           40      0.000197855         contract inside
+    22           42      0.000197855         contract inside
+    23           44      0.000114267         contract inside
+    24           46      0.000114267         contract inside
+    25           48      3.88834e-05         expand
+    26           50      2.56866e-05         reflect
+    27           52      2.56866e-05         contract inside
+    28           54      2.56866e-05         contract inside
+    29           56      2.56866e-05         contract inside
+    30           57      2.56866e-05         reflect
+    31           59      2.56866e-05         contract inside
+    32           63      2.56866e-05         shrink
+    33           67      2.56866e-05         shrink
+    34           69      2.56866e-05         contract outside
+    35           73      2.56866e-05         shrink
+    36           77      2.56866e-05         shrink
+    37           81      2.56866e-05         shrink
+
+Optimization terminated:
+ the current x satisfies the termination criteria using OPTIONS.TolX of 1.000000e-04
+ and F(X) satisfies the convergence criteria using OPTIONS.TolFun of 1.000000e-08
+
+Calibration time = 30.58 seconds
+Number of iterations = 37
+Number of function evaluations = 81
+Average time per evaluation = 0.38 seconds
+Optimizer exit flag = 1, objective = 2.56866e-05
+      Name       Initial     Lower      Upper     FinalValue
+    _________    _______    _______    _______    __________
+
+    {'kappa'}         1       1e-06        Inf      6.1601
+    {'beta' }    0.9966     0.99126    0.99785     0.99567
+
+           Name           Target     Model     RelativeDeviation    Weight    Contribution
+    __________________    ______    _______    _________________    ______    ____________
+
+    {'pUE'           }      0.3     0.29971       -0.00095284         1        9.0791e-07
+    {'wealthToIncome'}     0.32     0.31841        -0.0049778         1        2.4779e-05
+
+                 mass: 1.0000
+           stockError: 1.7097e-14
+      separationError: 0
+            flowError: 2.4095e-14
+             impliedU: 0.0626
+    unemploymentError: 7.4302e-14
+       minConsumption: 0.5000
+    maxEmployedEffort: 0
+       massAtAssetMax: 0
+     shareAtEffortMax: 0
+
+Q = 2.56866e-05, unemployment = 0.0626, implied = 0.0626
+MATLAB 2026a, available GPUs = 1, calibrate = 1, comparative_statics = 0
+plot_results = 0, save_results = 1, export_latex = 1
