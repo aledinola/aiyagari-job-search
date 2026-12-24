@@ -25,7 +25,7 @@ addpath(fullfile(root,'external'))
 addpath(genpath(fullfile(fileparts(root),'VFIToolkit-matlab')))
 
 % Computational exercises
-calibrate           = false;
+calibrate           = true;
 comparative_statics = false;
 
 % Reporting
@@ -151,7 +151,12 @@ Grids = create_grids(Params,Grids);    % the productivity process is fixed here
 %% 10. Solve at initial parameter values
 theta_vec = theta0_vec;
 Params = update_params(Params,theta_vec,internal_param_names_vec);
+
+timer = tic;
 [ModelMoments,V,Policy,stationary_dist,Diagnostics] = solve_model(Params,Grids,Options);
+solve_time = toc(timer);
+fprintf('Model solution time = %.2f seconds\n',solve_time)
+
 [Q,fit_table] = compute_distance(ModelMoments,target_names_vec,data_moments_vec,weights_vec);
 
 %% 11. Optional calibration
@@ -164,8 +169,17 @@ if calibrate
     end
     objective = @(theta_vec) objective_function( ...
         theta_vec,Params,Grids,Options,Calibration);
-    [theta_vec,q_min,exitflag] = fminsearchbnd( ...
+
+    timer = tic;
+    [theta_vec,q_min,exitflag,Output] = fminsearchbnd( ...
         objective,theta0_vec,lb_vec,ub_vec,Calibration.Optimizer);
+    calibration_time = toc(timer);
+
+    fprintf('Calibration time = %.2f seconds\n',calibration_time)
+    fprintf('Number of iterations = %d\n',Output.iterations)
+    fprintf('Number of function evaluations = %d\n',Output.funcCount)
+    fprintf('Average time per evaluation = %.2f seconds\n', ...
+        calibration_time/Output.funcCount)
     fprintf('Optimizer exit flag = %d, objective = %.6g\n',exitflag,q_min)
     if exitflag <= 0
         warning('The optimizer did not converge. The results below are provisional.')

@@ -17,7 +17,9 @@ A monthly, infinite-horizon model of savings and job search without voluntary qu
 main
 ```
 
-The default run solves once at the initial guesses and saves the tables in CSV and LaTeX. Calibration, comparative statics and plotting are off.
+The default run solves at the initial guesses, calibrates `kappa` and `beta` jointly and saves the tables in CSV and LaTeX. Comparative statics and plotting are off.
+
+Every run reports the initial model solution time in seconds. With calibration enabled, the log also reports the optimizer's elapsed time, iteration count, function evaluation count and average seconds per evaluation. The optimizer time excludes the initial and final model solves.
 
 **Baseline results** · [Search effort by assets and productivity (PDF)](results/figures/search_effort.pdf) · [Parameters (CSV)](results/tables/parameters.csv) · [Fit (CSV)](results/tables/fit.csv) · [All model moments (CSV)](results/tables/model_moments.csv)
 
@@ -25,7 +27,7 @@ All three tables describe the solution at the initial parameters, or the final s
 
 | Switch in Section 1 | Default | Effect |
 | --- | --- | --- |
-| `calibrate` | false | Estimate the internal parameters before any comparative statics |
+| `calibrate` | true | Estimate the internal parameters before any comparative statics |
 | `comparative_statics` | false | Vary one parameter at a time using Section 7 |
 | `plot_results` | false | Draw the search policy and any comparative statics |
 | `save_results` | true | Write three CSVs, `solution.mat`, available PDF figures and any comparative statics array |
