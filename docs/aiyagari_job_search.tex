@@ -402,7 +402,8 @@ At fixed prices, we target the monthly U--E rate and the wealth-to-income ratio 
  \frac{A}{Y}=\frac{\mathbb{E}_{\mu}[a]}
  {12\,\mathbb{E}_{\mu}[\varepsilon ws+(1-\varepsilon)b^U]}.
 \]
-The factor of 12 converts mean monthly income to annual income.
+The factor of 12 converts mean monthly income to annual income. Our U.S. target of $0.32$
+corresponds to about 3.8 months of income. Section~\ref{sec:preferred} describes its construction.
 
 \begin{table}[H]
 \centering
@@ -485,7 +486,8 @@ We should nevertheless report the unemployment rate as an implied moment and use
 \end{equation}
 The two sides should coincide up to numerical tolerance. Targeting both transition rates and the unemployment rate provides no additional identification of search cost curvature $\eta$ in a stationary two-state economy.
 
-\subsection{Preferred baseline specification}
+\clearpage
+\subsection{Preferred baseline specification}\label{sec:preferred}
 
 For the first implementation with the VFI Toolkit, we propose using \eqref{eq:utility}--\eqref{eq:search-cost} and \eqref{eq:normalized}, with
 \[
@@ -500,7 +502,40 @@ e^{-h} & 1-e^{-h}\\
 \end{pmatrix}.
 \label{eq:normalized-semi}
 \end{equation}
-We calibrate $(\kappa,\beta)$ jointly to match the average monthly U--E rate and the wealth-to-income ratio $A/Y$.
+We calibrate $(\kappa,\beta)$ jointly, giving equal weight to the illustrative monthly U--E rate of $0.30$ and the wealth-to-income target of $0.32$.
+
+\paragraph{U.S. wealth-to-income target.}
+We use the Federal Reserve's \href{https://www.federalreserve.gov/econres/scfindex.htm}{Survey of Consumer Finances} (SCF).
+Transaction balances approximate the funds a worker can draw on immediately during unemployment.
+We use \texttt{LIQ}, which covers checking, savings, money market, call and prepaid accounts.
+
+\begin{center}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Liquid assets relative to annual income & 2016 & 2019 & 2022 & 2025 & Mean\\
+\midrule
+Transaction balances (baseline) & 0.3102 & 0.3075 & 0.3248 & 0.3473 & 0.322\\
+Less credit card balances & 0.2774 & 0.2745 & 0.2981 & 0.3119 & 0.290\\
+Plus CDs and savings bonds & 0.3422 & 0.3499 & 0.3534 & 0.3906 & 0.359\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\textbf{Sample.} Within each wave, we match the summary extract to the full public file by \texttt{Y1}.
+We keep families whose reference person is aged 25--64 and works for an employer
+($\texttt{OCCAT1}=1$), is on layoff or is unemployed and looking for work
+($\texttt{X4100}\in\{20,21,30\}$). We retain the wealthiest families.
+
+\textbf{Income.} Annual income combines wages and salaries (\texttt{WAGEINC}) with \texttt{X5716},
+which groups unemployment benefits and workers' compensation. To express both in
+the same dollars, we multiply \texttt{X5716} by the wave's median ratio of
+\texttt{WAGEINC} to \texttt{X5702} among families with positive wages.
+
+\textbf{Aggregation.} For each imputation we divide total balances by total income, weighting both by
+\texttt{WGT}. We average the five ratios within each wave, then give the four waves
+equal weight and round the baseline mean to $0.32$. The other rows subtract
+\texttt{CCBAL} from \texttt{LIQ} or add \texttt{CDS} and \texttt{SAVBND} to it.
 
 \textbf{Impatience.} For the stationary wealth distribution, we impose $\beta(1+r)<1$ in monthly units. Search effort affects future employment but leaves the return on savings unchanged. A finite asset grid can mask continued wealth accumulation by forcing households to stop saving at the upper bound. We therefore set $\overline{\beta}<1/(1+r)$ when estimating $\beta$ and check the mass at the top of the grid.
 
@@ -567,12 +602,12 @@ The tables can differ in length and order. Regular local identification requires
 \textbf{Moment name} & \textbf{Target} & \textbf{Weight}\\
 \midrule
 \texttt{pUE} (all unemployed workers) & 0.30 & 1.00\\
-\texttt{wealthToIncome} (liquid wealth to annual income) & $(A/Y)^{\mathrm{data}}$ & 1.00\\
+\texttt{wealthToIncome} (liquid wealth to annual income) & 0.32 & 1.00\\
 \texttt{pUEpoor} (wealth-poor unemployed workers) & 0.40 & 0.50\\
 \texttt{pUErich} (wealth-rich unemployed workers) & 0.20 & 0.50\\
 \bottomrule
 \end{tabular*}
-\floatfoot{\emph{Note.} The numerical entries in Tables~\ref{tab:internal-parameters} and~\ref{tab:moment-weights} are illustrative.
+\floatfoot{\emph{Note.} Section~\ref{sec:preferred} derives the wealth-to-income target from the SCF. The U--E rates and weights are illustrative.
 In the baseline, we fix $\eta=2$ and calibrate $\kappa$ and $\beta$ jointly to match the monthly U--E rate and $A/Y$.
 To estimate $\eta$ as well, we add the monthly U--E rates for wealth-poor and wealth-rich workers, using the same wealth cutoff in the model and the data.}
 \end{table}

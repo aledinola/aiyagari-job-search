@@ -4,7 +4,7 @@ A monthly, infinite-horizon model of savings and job search without voluntary qu
 
 [Read the model and algorithms (PDF)](docs/aiyagari_job_search.pdf) · [LaTeX source](docs/aiyagari_job_search.tex) · [Main script](code/main.m)
 
-**Status.** The baseline solve and one-parameter calibration have been checked in MATLAB on a GPU. The numerical inputs are illustrative.
+**Baseline calibration.** Estimate `kappa` and `beta` jointly with equal weights on the monthly job-finding rate (0.30, illustrative) and liquid assets relative to annual income (0.32). [Section 11.2 of the model note](docs/aiyagari_job_search.pdf#page=9) documents the U.S. Survey of Consumer Finances calculation.
 
 ## Getting started
 
@@ -17,7 +17,7 @@ A monthly, infinite-horizon model of savings and job search without voluntary qu
 main
 ```
 
-The default run solves once at the initial parameter vector with `calibrate = false`. Inspect the numerical diagnostics before fitting any targets.
+The default run starts calibration after solving at the initial guesses. To inspect the initial solution alone, set `calibrate = false` before running `main`.
 
 **Baseline results** · [Search effort by assets and productivity (PDF)](results/figures/search_effort.pdf) · [Parameters (CSV)](results/tables/parameters.csv) · [Fit (CSV)](results/tables/fit.csv) · [All model moments (CSV)](results/tables/model_moments.csv)
 
@@ -25,7 +25,7 @@ All three tables describe the solution at the initial parameters, or the final s
 
 | Switch in Section 1 | Default | Effect |
 | --- | --- | --- |
-| `calibrate` | false | Estimate the internal parameters before any comparative statics |
+| `calibrate` | true | Estimate the internal parameters before any comparative statics |
 | `comparative_statics` | false | Vary one parameter at a time using Section 7 |
 | `plot_results` | true | Draw the search policy and any comparative statics |
 | `save_results` | true | Write three CSVs, `solution.mat`, available PDF figures and any comparative statics array |
@@ -55,8 +55,8 @@ Edit Part A of [main.m](code/main.m). Section 1 sets the switches and Section 2 
 
 | Exercise | Changes in main.m |
 | --- | --- |
-| Solve once | Leave `calibrate = false` to solve at the initial guesses. |
-| Fit the baseline | Set `calibrate = true`. The optimizer varies `kappa` to match the monthly U–E rate. |
+| Solve once | Set `calibrate = false` to solve at the initial guesses. |
+| Fit the baseline | Leave `calibrate = true` to estimate `kappa` and `beta` jointly. |
 | Estimate curvature too | Keep calibration on. Remove the fixed `Params.eta` line and uncomment the `eta`, `pUEpoor` and `pUErich` rows. |
 | Change the normalization | In the baseline, replace `Params.lambda = 1` with `Params.kappa = 1` and change the internal parameter name from `'kappa'` to `'lambda'`. |
 
@@ -97,7 +97,7 @@ weights_vec      = Calibration.Targets.Weight;
 
 [View the nine-panel comparative statics figure (PDF)](results/figures/comparative_statics.pdf)
 
-Set `comparative_statics = true`. Section 7 is independent of the calibration lists. Select any scalar parameter from the completed `Params` structure and any scalar moment from `ModelMoments`. For a quick check using the default baseline, try
+Set `comparative_statics = true`. Section 7 is independent of the calibration lists. Select any scalar parameter from the completed `Params` structure and any scalar moment from `ModelMoments`. For a quick check at the initial guesses, set `calibrate = false` and try
 
 ```matlab
 CompStat.n_points = 3;

@@ -1,5 +1,5 @@
 % Aiyagari with job search and no voluntary quits (Algorithm 1).
-% Monthly model at fixed prices. All numerical inputs are illustrative.
+% Monthly model at fixed prices. Section 11.2 of the note documents the targets.
 %
 % INPUTS:
 % Edit the switches, parameters, calibration rows, grids and numerical
@@ -25,7 +25,7 @@ addpath(fullfile(root,'external'))
 addpath(genpath(fullfile(fileparts(root),'VFIToolkit-matlab')))
 
 % Computational exercises
-calibrate           = false;
+calibrate           = true;
 comparative_statics = false;
 
 % Reporting
@@ -34,7 +34,6 @@ save_results = true;
 export_latex = false;   % also write tabular environments when saving
 
 %% 2. External parameters and normalization
-Params.beta    = 0.96^(1/12);       % remove this line to estimate beta below
 Params.sigma   = 2;                 % relative risk aversion
 Params.r       = 1.02^(1/12) - 1;   % net interest rate
 Params.w       = 1;                 % wage per efficiency unit
@@ -52,7 +51,7 @@ Params.eta     = 2;                 % remove this line to estimate eta below
 internal = {
     % Name       Initial        Lower          Upper
     'kappa'      1.00           1e-6           Inf
-    % 'beta'     0.96^(1/12)    0.90^(1/12)    0.9995/(1+Params.r)
+    'beta'       0.96^(1/12)    0.90^(1/12)    0.9995/(1+Params.r)
     % 'eta'      2.00           1.01           5.00
     };
 
@@ -61,7 +60,8 @@ internal = {
 Params.wealthCut = 1;    % wealth-poor if current assets do not exceed this value
 targets = {
     % Name           Target    Weight
-    'pUE'             0.30      1.00
+    'pUE'             0.30      1.00    % illustrative monthly job-finding rate
+    'wealthToIncome'  0.32      1.00    % U.S. SCF, 2016-2025
     % 'pUEpoor'       0.40      0.50
     % 'pUErich'       0.20      0.50
     };
