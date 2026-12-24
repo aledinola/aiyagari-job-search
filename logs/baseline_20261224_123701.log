@@ -1,0 +1,23 @@
+      Name       Initial    Lower    Upper    FinalValue
+    _________    _______    _____    _____    __________
+
+    {'kappa'}       1       1e-06     Inf         1
+
+     Name      Target    Model     RelativeDeviation    Weight    Contribution
+    _______    ______    ______    _________________    ______    ____________
+
+    {'pUE'}     0.3      0.5214          0.738            1         0.54464
+
+                 mass: 1.0000
+           stockError: 1.9984e-14
+      separationError: 0
+            flowError: 1.8339e-14
+             impliedU: 0.0369
+    unemploymentError: 3.3133e-14
+       minConsumption: 0.5000
+    maxEmployedEffort: 0
+       massAtAssetMax: 0
+     shareAtEffortMax: 0
+
+Q = 0.54464, unemployment = 0.0369, implied = 0.0369
+MATLAB 2026a, available GPUs = 1, calibrate = 0, comparative_statics = 0
