@@ -11,6 +11,7 @@ slprj/
 *.fdb_latexmk
 *.fls
 *.log
+!/logs/**/*.log
 *.out
 *.synctex.gz
 *.toc
