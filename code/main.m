@@ -25,7 +25,7 @@ addpath(fullfile(root,'external'))
 addpath(genpath(fullfile(fileparts(root),'VFIToolkit-matlab')))
 
 % Computational exercises
-calibrate           = true;
+calibrate           = false;
 comparative_statics = false;
 
 % Reporting
@@ -47,12 +47,13 @@ Params.eta     = 2;                 % remove this line to estimate eta below
 %% 3. Internal parameters
 % Row i corresponds to theta_vec(i).
 % Use -Inf or Inf for an unrestricted bound.
+% Initial values come from the accepted calibration (commit dbe313b).
 % The upper bound for beta keeps beta*(1+r) at or below 0.9995.
 internal = {
-    % Name       Initial        Lower          Upper
-    'kappa'      1.00           1e-6           Inf
-    'beta'       0.96^(1/12)    0.90^(1/12)    0.9995/(1+Params.r)
-    % 'eta'      2.00           1.01           5.00
+    % Name       Initial                Lower          Upper
+    'kappa'      6.1601436928850859     1e-6           Inf
+    'beta'       0.99566903816962393    0.90^(1/12)    0.9995/(1+Params.r)
+    % 'eta'      2.00                   1.01           5.00
     };
 
 %% 4. Calibration targets

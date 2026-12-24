@@ -4,7 +4,7 @@ A monthly, infinite-horizon model of savings and job search without voluntary qu
 
 [Read the model and algorithms (PDF)](docs/aiyagari_job_search.pdf) · [LaTeX source](docs/aiyagari_job_search.tex) · [Main script](code/main.m)
 
-**Baseline calibration.** Estimate `kappa` and `beta` jointly with equal weights on the monthly job-finding rate (0.30, illustrative) and liquid assets relative to annual income (0.32). [Section 11.2 of the model note](docs/aiyagari_job_search.pdf#page=9) documents the U.S. Survey of Consumer Finances calculation.
+**Baseline calibration.** The [accepted calibration](logs/calibration_20261224_163002.log) estimates `kappa` and `beta` jointly with equal weights on the monthly job-finding rate (0.30, illustrative) and liquid assets relative to annual income (0.32). [Section 11.2 of the model note](docs/aiyagari_job_search.pdf#page=9) documents the U.S. Survey of Consumer Finances calculation.
 
 ## Getting started
 
@@ -17,7 +17,7 @@ A monthly, infinite-horizon model of savings and job search without voluntary qu
 main
 ```
 
-The default run solves at the initial guesses, calibrates `kappa` and `beta` jointly and saves the tables in CSV and LaTeX. Comparative statics and plotting are off.
+The default run solves once at the accepted estimates of `kappa` and monthly `beta` and saves the tables in CSV and LaTeX. Calibration, comparative statics and plotting are off.
 
 Every run reports the initial model solution time in seconds. With calibration enabled, the log also reports the optimizer's elapsed time, iteration count, function evaluation count and average seconds per evaluation. The optimizer time excludes the initial and final model solves.
 
@@ -27,7 +27,7 @@ All three tables describe the solution at the initial parameters, or the final s
 
 | Switch in Section 1 | Default | Effect |
 | --- | --- | --- |
-| `calibrate` | true | Estimate the internal parameters before any comparative statics |
+| `calibrate` | false | Estimate the internal parameters before any comparative statics |
 | `comparative_statics` | false | Vary one parameter at a time using Section 7 |
 | `plot_results` | false | Draw the search policy and any comparative statics |
 | `save_results` | true | Write three CSVs, `solution.mat`, available PDF figures and any comparative statics array |

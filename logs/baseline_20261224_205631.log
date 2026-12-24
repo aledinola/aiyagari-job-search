@@ -1,0 +1,31 @@
+Model solution time = 0.73 seconds
+      Name       Initial     Lower      Upper     FinalValue
+    _________    _______    _______    _______    __________
+
+    {'kappa'}     6.1601      1e-06        Inf      6.1601
+    {'beta' }    0.99567    0.99126    0.99785     0.99567
+
+           Name           Target     Model     RelativeDeviation    Weight    Contribution
+    __________________    ______    _______    _________________    ______    ____________
+
+    {'pUE'           }      0.3     0.29971       -0.00095284         1        9.0791e-07
+    {'wealthToIncome'}     0.32     0.31841        -0.0049778         1        2.4779e-05
+
+                 mass: 1.0000
+           stockError: 1.7097e-14
+      separationError: 0
+            flowError: 2.4095e-14
+             impliedU: 0.0626
+    unemploymentError: 7.4302e-14
+       minConsumption: 0.5000
+    maxEmployedEffort: 0
+       massAtAssetMax: 0
+     shareAtEffortMax: 0
+
+Q = 2.56866e-05, unemployment = 0.0626, implied = 0.0626
+MATLAB 2026a, available GPUs = 1, calibrate = 0, comparative_statics = 0
+plot_results = 0, save_results = 1, export_latex = 1
+Comparison with calibration dbe313b, kappa = 6.1601436928850859, beta = 0.99566903816962393
+Max absolute changes across 18 moments = 0, policy indices = 0, stationary distribution = 0, value function = 0
+Previous Q = 2.568663609755344e-05, current Q = 2.568663609755344e-05, absolute difference = 0
+Exact match for the accepted solution, diagnostics and fit.
