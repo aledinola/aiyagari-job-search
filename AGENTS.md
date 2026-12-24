@@ -13,6 +13,13 @@ Read README.md and the relevant sections of docs/aiyagari_job_search.tex before 
 - Recompile and check the PDF when changing the note.
 - When testing, start with a single solve and inspect Section 12.8 diagnostics. State which checks ran and whether MATLAB and a compatible GPU were available.
 
+## Running the model and reproducibility
+
+- Apply requested settings directly in `code/main.m`. From `code/`, run that script in MATLAB batch mode with logging enabled.
+- Leave the settings used for the run in `main.m`, including after comparative statics, unless the user explicitly asks to restore them.
+- Verify that the code and settings you publish reproduce the results from that run. Commit and push `main.m`, the execution log and all relevant model outputs together, excluding `.mat` files.
+- Reserve scripts in `scratch/` for debugging, isolated checks and explicitly requested temporary experiments. Keep build files and duplicate verification outputs there as well.
+
 ## MATLAB execution logs
 
 - Save a separate log for each baseline solve, calibration, comparative statics exercise, simulation and benchmark. Short inspections, static analysis and small tests may skip logging.
@@ -54,7 +61,6 @@ Read README.md and the relevant sections of docs/aiyagari_job_search.tex before 
 - Change one parameter at a time on a local copy of the solved baseline. Hold the remaining parameter values fixed and rebuild dependent grids when needed. Do not recalibrate inside a sweep.
 - Preserve array order (grid point, moment, parameter) and plot moments in rows and parameters in columns. Match empirical values by name and omit target lines for untargeted moments.
 - Keep table creation, plotting and export independent of the solver. Check that the saved solution and matching comparative statics file suffice to regenerate reports.
-- Put temporary test scripts, build files and duplicate verification outputs in the local `scratch/` directory. Restore the default switches after running the comparative statics example.
 
 ## Extending the calibration
 
