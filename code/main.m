@@ -25,13 +25,13 @@ addpath(fullfile(root,'external'))
 addpath(genpath(fullfile(fileparts(root),'VFIToolkit-matlab')))
 
 % Computational exercises
-calibrate           = true;
+calibrate           = false;
 comparative_statics = false;
 
 % Reporting
-plot_results = true;
+plot_results = false;
 save_results = true;
-export_latex = false;   % also write tabular environments when saving
+export_latex = true;    % also write tabular environments when saving
 
 %% 2. External parameters and normalization
 Params.sigma   = 2;                 % relative risk aversion

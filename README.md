@@ -17,7 +17,7 @@ A monthly, infinite-horizon model of savings and job search without voluntary qu
 main
 ```
 
-The default run starts calibration after solving at the initial guesses. To inspect the initial solution alone, set `calibrate = false` before running `main`.
+The default run solves once at the initial guesses and saves the tables in CSV and LaTeX. Calibration, comparative statics and plotting are off.
 
 **Baseline results** · [Search effort by assets and productivity (PDF)](results/figures/search_effort.pdf) · [Parameters (CSV)](results/tables/parameters.csv) · [Fit (CSV)](results/tables/fit.csv) · [All model moments (CSV)](results/tables/model_moments.csv)
 
@@ -25,11 +25,11 @@ All three tables describe the solution at the initial parameters, or the final s
 
 | Switch in Section 1 | Default | Effect |
 | --- | --- | --- |
-| `calibrate` | true | Estimate the internal parameters before any comparative statics |
+| `calibrate` | false | Estimate the internal parameters before any comparative statics |
 | `comparative_statics` | false | Vary one parameter at a time using Section 7 |
-| `plot_results` | true | Draw the search policy and any comparative statics |
+| `plot_results` | false | Draw the search policy and any comparative statics |
 | `save_results` | true | Write three CSVs, `solution.mat`, available PDF figures and any comparative statics array |
-| `export_latex` | false | Also write three LaTeX fragments when saving |
+| `export_latex` | true | Also write three LaTeX fragments when saving |
 
 Publish every file under [results/](results/) to GitHub except `.mat` files. Keep temporary test runs and build files in the local `scratch/` directory. Saving overwrites the files for the active exercises. Turning an exercise or export off leaves its previous files in place.
 
@@ -56,7 +56,7 @@ Edit Part A of [main.m](code/main.m). Section 1 sets the switches and Section 2 
 | Exercise | Changes in main.m |
 | --- | --- |
 | Solve once | Set `calibrate = false` to solve at the initial guesses. |
-| Fit the baseline | Leave `calibrate = true` to estimate `kappa` and `beta` jointly. |
+| Fit the baseline | Set `calibrate = true` to estimate `kappa` and `beta` jointly. |
 | Estimate curvature too | Keep calibration on. Remove the fixed `Params.eta` line and uncomment the `eta`, `pUEpoor` and `pUErich` rows. |
 | Change the normalization | In the baseline, replace `Params.lambda = 1` with `Params.kappa = 1` and change the internal parameter name from `'kappa'` to `'lambda'`. |
 
@@ -97,7 +97,7 @@ weights_vec      = Calibration.Targets.Weight;
 
 [View the nine-panel comparative statics figure (PDF)](results/figures/comparative_statics.pdf)
 
-Set `comparative_statics = true`. Section 7 is independent of the calibration lists. Select any scalar parameter from the completed `Params` structure and any scalar moment from `ModelMoments`. For a quick check at the initial guesses, set `calibrate = false` and try
+Set `comparative_statics = true` and enable `plot_results` to draw the figure. Section 7 is independent of the calibration lists. Select any scalar parameter from the completed `Params` structure and any scalar moment from `ModelMoments`. For a quick check at the initial guesses, set `calibrate = false` and try
 
 ```matlab
 CompStat.n_points = 3;
